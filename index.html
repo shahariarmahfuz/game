@@ -174,6 +174,45 @@
       68% { opacity: 1; transform: translate(-50%, -54%) scale(1.0); }
       100% { opacity: 0; transform: translate(-50%, -68%) scale(0.95); }
     }
+
+    #damage-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      background: radial-gradient(circle at 50% 50%, rgba(127, 29, 29, 0) 46%, rgba(185, 28, 28, 0.52) 100%);
+      opacity: 0;
+      transition: opacity 0.12s ease-out;
+    }
+
+    .peril-pulse {
+      animation: perilPulse 0.24s ease-in-out infinite alternate;
+    }
+    @keyframes perilPulse {
+      from { transform: scale(0.92); filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.85)); }
+      to { transform: scale(1.18); filter: drop-shadow(0 0 14px rgba(254, 202, 202, 1)); }
+    }
+
+    .dmg-pop {
+      position: absolute;
+      font-family: 'Cinzel', Georgia, serif;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.92), 0 0 10px rgba(185, 28, 28, 0.45);
+      animation: dmgFloat 0.72s cubic-bezier(0.18, 0.89, 0.32, 1.15) forwards;
+    }
+    @keyframes dmgFloat {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.7); }
+      20% { opacity: 1; transform: translate(-50%, -65%) scale(1.15); }
+      75% { opacity: 1; transform: translate(-50%, -135%) scale(1.0); }
+      100% { opacity: 0; transform: translate(-50%, -185%) scale(0.9); }
+    }
+
+    .hp-ghost {
+      transition: width 0.42s ease-out;
+    }
   </style>
 
   <!-- Stable Three.js r170 ES Module Import Map -->
@@ -208,8 +247,9 @@
     </div>
   </div>
 
-  <!-- World-space enemy mini-bars & execution kanji -->
+  <!-- World-space enemy mini-bars, peril/execution kanji & floating damage -->
   <div id="enemy-bars" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+  <div id="damage-vignette"></div>
 
   <!-- Center Callout Flash -->
   <div id="callout" class="fixed left-1/2 top-[22%] pointer-events-none z-30 font-display font-black tracking-[0.2em] text-2xl sm:text-4xl text-center drop-shadow-[0_4px_16px_rgba(0,0,0,0.92)] opacity-0"></div>
@@ -255,6 +295,7 @@
             </div>
           </div>
           <span id="wave-badge" class="text-[9px] font-bold text-rose-300 tracking-wider">W1</span>
+          <span id="enemies-badge" class="text-[9px] font-bold text-amber-300 tracking-wider">×2</span>
         </div>
       </div>
       <div class="mt-1 flex items-center gap-2 px-1 text-[10px] font-bold drop-shadow">
@@ -272,8 +313,9 @@
           <span class="font-display text-amber-300">KURODA • SHOGUN</span>
           <span class="text-rose-400">黒田将軍</span>
         </div>
-        <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden mt-0.5">
-          <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-red-800 via-red-500 to-amber-400 rounded-full transition-all duration-100" style="width:100%"></div>
+        <div class="relative w-full h-2 bg-slate-900 rounded-full overflow-hidden mt-0.5">
+          <div id="boss-hp-ghost" class="hp-ghost absolute inset-y-0 left-0 bg-amber-100/75 rounded-full" style="width:100%"></div>
+          <div id="boss-hp-bar" class="relative h-full bg-gradient-to-r from-red-800 via-red-500 to-amber-400 rounded-full transition-all duration-100" style="width:100%"></div>
         </div>
         <div class="w-full h-1 bg-slate-900 rounded-full overflow-hidden mt-0.5">
           <div id="boss-posture-bar" class="h-full bg-amber-300 rounded-full transition-all duration-100" style="width:0%"></div>
@@ -343,6 +385,10 @@
         <button class="lab-chip" data-anim="dash">DASH</button>
         <button class="lab-chip" data-anim="execute">EXECUTION</button>
         <button class="lab-chip" data-anim="boss_slam">BOSS SLAM</button>
+        <button class="lab-chip" data-anim="enemy_slash">NPC SLASH</button>
+        <button class="lab-chip" data-anim="enemy_thrust">NPC THRUST</button>
+        <button class="lab-chip" data-anim="enemy_sweep">NPC SWEEP</button>
+        <button class="lab-chip" data-anim="hurt">HURT FLINCH</button>
         <button class="lab-chip col-span-2" data-anim="death">COLLAPSE</button>
       </div>
     </div>
@@ -1074,8 +1120,9 @@
         const trimHex = role === 'boss' ? 0xf59e0b : role === 'oni' ? 0xdc2626 : role === 'ashigaru' ? 0x9ca3af : 0xef4444;
         const scarfHex = role === 'boss' ? 0x991b1b : role === 'oni' ? 0x7f1d1d : role === 'ashigaru' ? 0x475569 : 0xe11d48;
 
-        this.armorMat = new THREE.MeshStandardMaterial({ map: createArmorLacingTexture(armorBase, laceCol), roughness: 0.34, metalness: 0.58 });
-        this.robeMat = new THREE.MeshStandardMaterial({ color: role === 'boss' ? 0x1c141d : 0x161822, roughness: 0.78, metalness: 0.08 });
+        this.armorTex = createArmorLacingTexture(armorBase, laceCol);
+        this.armorMat = new THREE.MeshStandardMaterial({ map: this.armorTex, roughness: 0.34, metalness: 0.58, emissive: 0x000000, emissiveIntensity: 0 });
+        this.robeMat = new THREE.MeshStandardMaterial({ color: role === 'boss' ? 0x1c141d : 0x161822, roughness: 0.78, metalness: 0.08, emissive: 0x000000, emissiveIntensity: 0 });
         this.trimMat = new THREE.MeshStandardMaterial({ color: trimHex, roughness: 0.28, metalness: 0.85 });
         this.scarfMat = new THREE.MeshStandardMaterial({ color: scarfHex, roughness: 0.65, side: THREE.DoubleSide });
         this.bladeMat = new THREE.MeshStandardMaterial({ color: role === 'boss' ? 0xfef3c7 : 0xf1f5f9, metalness: 0.96, roughness: 0.12, emissive: 0x000000, emissiveIntensity: 0 });
@@ -1104,6 +1151,7 @@
         this.scarfPhase = Math.random() * 10;
         this.sheathed = false;
         this.gaitPhase = 0;
+        this.hitFlash = 0;
         scene.add(this.root);
       }
 
@@ -1181,6 +1229,14 @@
           const crest = new THREE.Mesh(new THREE.TorusGeometry(role === 'boss' ? 0.22 : 0.15, 0.024, 8, 18, Math.PI), this.trimMat);
           crest.position.set(0, 0.26, 0.135); crest.rotation.z = Math.PI; crest.rotation.x = -0.15;
           this.head.add(crest);
+          if (role === 'oni') {
+            const hornGeo = new THREE.ConeGeometry(0.036, 0.22, 6);
+            const hL = new THREE.Mesh(hornGeo, this.trimMat);
+            hL.position.set(0.12, 0.29, 0.08); hL.rotation.set(0.32, 0, -0.45);
+            const hR = new THREE.Mesh(hornGeo, this.trimMat);
+            hR.position.set(-0.12, 0.29, 0.08); hR.rotation.set(0.32, 0, 0.45);
+            this.head.add(hL, hR);
+          }
         }
 
         // Ponytail & Flowing 4-bone Scarf on -Z BACK
@@ -1246,6 +1302,26 @@
         this.ponytail2.rotation.x += ((0.2 + Math.sin(windTime * 5) * 0.08) - this.ponytail2.rotation.x) * Math.min(1, dt * 10);
       }
 
+      flashArmor(colorHex = 0xef4444, duration = 0.14) {
+        this.hitFlash = duration;
+        this.armorMat.emissive.setHex(colorHex);
+        this.armorMat.emissiveIntensity = 1.65;
+        this.robeMat.emissive.setHex(colorHex);
+        this.robeMat.emissiveIntensity = 0.9;
+      }
+
+      updateHitFlash(dt) {
+        if (this.hitFlash <= 0) return;
+        this.hitFlash = Math.max(0, this.hitFlash - dt);
+        const f = this.hitFlash / 0.14;
+        this.armorMat.emissiveIntensity = f * 1.65;
+        this.robeMat.emissiveIntensity = f * 0.9;
+        if (this.hitFlash <= 0) {
+          this.armorMat.emissive.setHex(0x000000);
+          this.robeMat.emissive.setHex(0x000000);
+        }
+      }
+
       updateTrail(active, colorHex, dt) {
         this.root.updateMatrixWorld(true);
         this.bladeBase.getWorldPosition(_vA);
@@ -1256,6 +1332,18 @@
       dispose() {
         scene.remove(this.root);
         scene.remove(this.trail.mesh);
+        this.root.traverse(obj => {
+          if (obj.isMesh && obj.geometry !== contactShadowGeo) {
+            obj.geometry?.dispose();
+            if (obj.material && obj.material !== contactShadowMat) {
+              if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+              else obj.material.dispose();
+            }
+          }
+        });
+        this.armorTex?.dispose();
+        this.trail.mesh.geometry?.dispose();
+        this.trail.mat?.dispose();
       }
     }
 
@@ -1263,11 +1351,12 @@
     // 7. MATHEMATICALLY VERIFIED GAIT & COMBAT ANIMATION CONTROLLER
     // =========================================================================
     function applyPose(rig, animName, t, dt, speed = 0, windTime = 0) {
-      const isAttack = animName === 'slash1' || animName === 'slash2' || animName === 'slash3' || animName === 'slash4' || animName === 'iaijutsu' || animName === 'strike';
-      const k = dt <= 0 ? 0 : Math.min(1, dt * (isAttack ? 24 : 15));
+      const isAttack = ['slash1', 'slash2', 'slash3', 'slash4', 'iaijutsu', 'execute', 'boss_slam', 'strike', 'enemy_slash', 'enemy_thrust', 'enemy_sweep', 'hurt'].includes(animName);
+      const k = dt <= 0 ? 0 : Math.min(1, dt * (isAttack ? 26 : 15));
       const breath = Math.sin(windTime * 2.1) * 0.025;
       let trailActive = false;
       let trailColor = null;
+      let directHipRot = false;
 
       // Baseline neutral stance
       let hipX = 0, hipY = 0.94, hipZ = 0;
@@ -1378,14 +1467,17 @@
         hipRy = -0.55 + e * 1.15; chRy = -0.65 + e * 1.35; spRx = 0.18;
         uARx = 0.1 - e * 2.25; uARy = -0.6 + e * 1.2; fARx = -0.25;
         thLx = 0.32; thRx = -0.48; tasFlare = 0.48;
-      } else if (animName === 'slash3') { // Suihei 360 spin
-        const p = Math.min(1, t / 0.36);
-        trailActive = p > 0.06 && p < 0.94;
+      } else if (animName === 'slash3') { // Suihei 360 spin (direct euler avoids shortest-path slerp flip)
+        const p = Math.min(1, t / 0.38);
+        trailActive = p > 0.05 && p < 0.95;
         trailColor = 0xf43f5e;
+        directHipRot = true;
         hipRy = p * Math.PI * 2;
-        spRx = 0.28; hipY = 0.82;
-        uARx = -1.25; uARy = 0.85; uARz = -0.75; fARx = -0.15;
-        tasFlare = 0.68;
+        spRx = 0.28; hipY = 0.80;
+        uARx = -1.32; uARy = 0.88; uARz = -0.82; fARx = -0.14;
+        uALx = -0.58; uALy = -0.32; fALx = -0.45;
+        thLx = -0.34; shLx = 0.48; thRx = 0.28; shRx = 0.34;
+        tasFlare = 0.72;
       } else if (animName === 'slash4') { // Kabutowari leap slam
         const p = Math.min(1, t / 0.55);
         trailActive = p > 0.42 && p < 0.94;
@@ -1399,6 +1491,60 @@
           hipY = 0.72; spRx = 0.45;
           uARx = -0.15; uALx = -0.25; fARx = -0.1;
           thLx = -0.7; shLx = 0.82; thRx = 0.5; shRx = 0.28; tasFlare = 0.72;
+        }
+      } else if (animName === 'execute') { // Dedicated Ninsatsu impale + cross-rip finisher
+        const p = Math.min(1, t / 0.68);
+        trailColor = 0xef4444;
+        if (p < 0.28) {
+          const j = p / 0.28;
+          hipY = 0.76; spRx = 0.34; hipRy = 0.42 * j; chRy = 0.48 * j;
+          uARx = -1.25; uARy = -0.18; uARz = 0.08; fARx = -0.82 * (1 - j) - 0.12;
+          uALx = -0.95; uALy = 0.22; fALx = -0.65;
+          thLx = -0.62; shLx = 0.68; thRx = 0.48; shRx = 0.22;
+          trailActive = j > 0.5;
+        } else if (p < 0.56) {
+          const r = (p - 0.28) / 0.28;
+          const e = 1 - Math.pow(1 - r, 2.6);
+          trailActive = true;
+          hipY = 0.72 + e * 0.08; hipZ = 0.18 * (1 - e);
+          hipRy = 0.42 - e * 1.48; chRy = 0.48 - e * 1.56; spRx = 0.26;
+          uARx = -1.52 + e * 0.52; uARy = -0.18 + e * 1.45; uARz = -0.65 * e; fARx = -0.12;
+          uALx = -0.35; uALy = -0.5; fALx = -0.35;
+          thLx = -0.52; shLx = 0.54; thRx = 0.44; shRx = 0.36;
+          tasFlare = 0.76;
+        } else {
+          const f = (p - 0.56) / 0.44;
+          hipY = 0.8 + f * 0.12; hipRy = -1.06 + f * 0.78; chRy = -1.08 + f * 0.86;
+          spRx = 0.12;
+          uARx = -0.55; uARy = 0.65 - f * 0.42; fARx = -0.38;
+          uALx = -0.45; uALy = -0.32; fALx = -0.65;
+          tasFlare = 0.42;
+        }
+      } else if (animName === 'boss_slam') { // Dedicated Kuroda towering leap + shockwave slam
+        const p = Math.min(1, t / 0.92);
+        trailColor = 0xf97316;
+        if (p < 0.34) {
+          const c = p / 0.34;
+          hipY = 0.94 - c * 0.24; spRx = -0.22 * c; chRy = 0.35 * c;
+          uARx = -0.6 - c * 2.15; uALx = -0.5 - c * 2.05; fARx = -0.32; fALx = -0.36;
+          thLx = -0.52; shLx = 0.78; thRx = 0.32; shRx = 0.56;
+          tasFlare = 0.5;
+        } else if (p < 0.68) {
+          const j = (p - 0.34) / 0.34;
+          hipY = 0.7 + Math.sin(j * Math.PI) * 1.65;
+          spRx = -0.26 + j * 0.34; chRy = 0.35 - j * 0.35;
+          uARx = -2.75 + j * 0.28; uALx = -2.55 + j * 0.25; fARx = -0.2; fALx = -0.24;
+          thLx = -0.68; shLx = 1.15; thRx = -0.45; shRx = 1.05;
+          trailActive = j > 0.65;
+          tasFlare = 0.78;
+        } else {
+          const s = (p - 0.68) / 0.32;
+          const e = 1 - Math.pow(1 - Math.min(1, s * 2.2), 3);
+          hipY = 0.68; spRx = 0.54; hdRx = -0.26;
+          uARx = -2.47 + e * 2.55; uALx = -2.3 + e * 2.18; fARx = -0.08; fALx = -0.15;
+          thLx = -0.82; shLx = 0.95; thRx = 0.58; shRx = 0.26;
+          trailActive = s < 0.65;
+          tasFlare = 0.85;
         }
       } else if (animName === 'parry') {
         hipY = 0.85; spRx = 0.14; chRy = -0.25;
@@ -1432,25 +1578,106 @@
         hipY = 0.56; spRx = 0.38; hdRx = 0.32;
         thLx = -1.2; shLx = 1.6; thRx = 0.2; shRx = 1.5;
         uARx = 0.25; uALx = 0.25; tasFlare = 0.42;
+      } else if (animName === 'hurt') {
+        const p = Math.min(1, t / 0.24);
+        const recoil = Math.sin(p * Math.PI);
+        hipY = 0.90 - recoil * 0.08;
+        hipZ = -recoil * 0.14;
+        spRx = -0.28 * recoil; chRy = 0.36 * recoil; hdRx = -0.32 * recoil;
+        uARx = -0.55 + recoil * 0.45; uARz = -0.42 * recoil;
+        uALx = -0.65 - recoil * 0.35; uALz = 0.35 * recoil;
+        thLx = -0.28; shLx = 0.4; thRx = 0.28; shRx = 0.35;
+        tasFlare = 0.38;
       } else if (animName === 'windup_heavy') {
-        hipY = 0.88; spRx = -0.18; chRy = 0.4;
-        uARx = -2.4; uARy = 0.28; fARx = -0.38;
+        const p = Math.min(1, t / 0.72);
+        hipY = 0.92 - p * 0.12;
+        spRx = -0.24 * p; chRy = 0.46 * p; hipRy = 0.28 * p;
+        uARx = -0.5 - p * 2.15; uARy = 0.32 * p; uARz = -0.2; fARx = -0.36;
+        uALx = -0.6 - p * 1.85; uALy = -0.28 * p; fALx = -0.42;
+        thLx = -0.36; shLx = 0.48; thRx = 0.26; shRx = 0.32;
+        tasFlare = 0.36;
       } else if (animName === 'strike') {
-        trailActive = true; trailColor = 0xef4444;
-        hipY = 0.78; spRx = 0.38; chRy = -0.6;
-        uARx = -0.2; uARy = -0.72; fARx = -0.18;
+        const p = Math.min(1, t / 0.36);
+        const e = 1 - Math.pow(1 - p, 2.8);
+        trailActive = p > 0.06 && p < 0.88;
+        trailColor = rig.role === 'boss' ? 0xfbbf24 : 0xef4444;
+        hipY = 0.82 - e * 0.12; spRx = -0.24 + e * 0.72;
+        hipRy = 0.28 - e * 0.92; chRy = 0.46 - e * 1.18;
+        uARx = -2.65 + e * 2.75; uARy = 0.32 - e * 0.96; fARx = -0.34 + e * 0.22;
+        uALx = -2.45 + e * 2.15; fALx = -0.35;
+        thLx = -0.62; shLx = 0.68; thRx = 0.42; shRx = 0.28; tasFlare = 0.64;
+      } else if (animName === 'windup_quick') {
+        const p = Math.min(1, t / 0.48);
+        hipY = 0.88 - p * 0.06;
+        hipRy = 0.6 * p; chRy = 0.72 * p; spRx = 0.06;
+        uARx = -0.6 - p * 1.45; uARy = 0.62 * p; uARz = -0.35; fARx = -0.48;
+        uALx = -0.75; uALy = -0.35; fALx = -0.72;
+        thLx = -0.34; shLx = 0.44; thRx = 0.22; shRx = 0.28;
+      } else if (animName === 'enemy_slash') {
+        const p = Math.min(1, t / 0.38);
+        const e = 1 - Math.pow(1 - p, 2.8);
+        trailActive = p > 0.08 && p < 0.9;
+        trailColor = rig.role === 'boss' ? 0xfbbf24 : 0xef4444;
+        hipY = 0.82; spRx = 0.24;
+        hipRy = 0.6 - e * 1.38; chRy = 0.72 - e * 1.56;
+        uARx = -2.05 + e * 1.9; uARy = 0.62 - e * 1.36; uARz = -0.25; fARx = -0.28;
+        uALx = -0.5; uALy = -0.25; fALx = -0.55;
+        thLx = -0.56; shLx = 0.58; thRx = 0.42; shRx = 0.32; tasFlare = 0.55;
+      } else if (animName === 'windup_thrust') {
+        const p = Math.min(1, t / 0.58);
+        hipY = 0.76; hipZ = -0.14 * p;
+        hipRy = 0.72 * p; chRy = 0.48 * p; spRx = 0.28;
+        uARx = -0.6 + p * 0.48; uARy = -0.25; uARz = -0.32; fARx = -1.25 * p - 0.35;
+        uALx = -0.95; uALy = 0.35; fALx = -0.82;
+        thLx = -0.45; shLx = 0.68; thRx = 0.52; shRx = 0.26;
+      } else if (animName === 'enemy_thrust') {
+        const p = Math.min(1, t / 0.38);
+        const e = 1 - Math.pow(1 - p, 3);
+        trailActive = p > 0.06 && p < 0.86;
+        trailColor = 0xf87171;
+        hipY = 0.72; hipZ = -0.14 + e * 0.46;
+        hipRy = 0.72 - e * 1.1; chRy = 0.48 - e * 0.72; spRx = 0.44;
+        uARx = -0.12 - e * 1.48; uARy = -0.05; uARz = 0.02; fARx = -1.6 + e * 1.54;
+        uALx = 0.22; fALx = -0.45;
+        thLx = -0.78; shLx = 0.84; thRx = 0.62; shRx = 0.2; tasFlare = 0.68;
+      } else if (animName === 'windup_sweep') {
+        const p = Math.min(1, t / 0.68);
+        hipY = 0.78; hipRy = -0.95 * p; chRy = -0.65 * p; spRx = 0.26;
+        uARx = -1.35; uARy = -0.65 * p; uARz = -0.58; fARx = -0.22;
+        thLx = -0.48; shLx = 0.62; thRx = 0.38; shRx = 0.42;
+      } else if (animName === 'enemy_sweep') {
+        const p = Math.min(1, t / 0.48);
+        trailActive = p > 0.06 && p < 0.94;
+        trailColor = 0xef4444;
+        directHipRot = true;
+        hipRy = -0.95 + p * Math.PI * 2.1;
+        hipY = 0.76; spRx = 0.3;
+        uARx = -1.38; uARy = 0.92; uARz = -0.84; fARx = -0.1;
+        uALx = -0.6; uALy = -0.4; fALx = -0.5;
+        thLx = -0.4; shLx = 0.56; thRx = 0.36; shRx = 0.4; tasFlare = 0.82;
       } else if (animName === 'death') {
-        const p = Math.min(1, t / 0.85);
-        hipY = 0.94 - p * 0.74;
-        hipRx = p * 1.38;
-        spRx = -0.22 * p;
-        uARx = -0.4; uALx = -0.4; thLx = -0.18; thRx = -0.1;
+        const p = Math.min(1, t / 0.82);
+        const e = 1 - Math.pow(1 - p, 2);
+        hipY = 0.94 - e * 0.78;
+        hipRx = e * 1.48;
+        spRx = -0.18 * e;
+        uARx = -0.4 + e * 0.85; uARz = -0.55 * e;
+        uALx = -0.4 + e * 0.75; uALz = 0.5 * e;
+        thLx = -0.18; thRx = -0.06; shLx = 0.28 + e * 0.35; shRx = 0.24 + e * 0.22;
+        tasFlare = 0.32 + e * 0.38;
       }
 
       rig.hips.position.x += (hipX - rig.hips.position.x) * k;
       rig.hips.position.y += (hipY - rig.hips.position.y) * k;
       rig.hips.position.z += (hipZ - rig.hips.position.z) * k;
-      rig.setBoneRot(rig.hips, hipRx, hipRy, hipRz, k);
+      if (directHipRot) {
+        if (dt > 0) {
+          _euler.set(hipRx, hipRy, hipRz);
+          rig.hips.quaternion.setFromEuler(_euler);
+        }
+      } else {
+        rig.setBoneRot(rig.hips, hipRx, hipRy, hipRz, k);
+      }
       rig.setBoneRot(rig.spine, spRx, spRy, 0, k);
       rig.setBoneRot(rig.chest, chRx, chRy, 0, k);
       rig.setBoneRot(rig.head, hdRx, hdRy, 0, k);
@@ -1469,6 +1696,7 @@
       rig.setBoneRot(rig.tassetL, 0, 0, tasFlare, k);
       rig.setBoneRot(rig.tassetR, 0, 0, -tasFlare, k);
 
+      rig.updateHitFlash(dt);
       rig.updateSecondaryPhysics(dt, speed, windTime);
       rig.updateTrail(trailActive, trailColor, dt);
     }
@@ -1512,6 +1740,140 @@
     );
     iaiWave.rotation.x = -Math.PI / 2; iaiWave.visible = false; scene.add(iaiWave);
     let iaiActive = false, iaiLife = 0; const iaiDir = new THREE.Vector3();
+    const iaiHitSet = new Set();
+
+    // Procedural irregular crimson blood splatter texture
+    function createBloodSplatterTexture() {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 128, 128);
+      const grad = ctx.createRadialGradient(64, 64, 6, 64, 64, 42);
+      grad.addColorStop(0, 'rgba(95, 8, 12, 0.94)');
+      grad.addColorStop(0.55, 'rgba(136, 12, 18, 0.86)');
+      grad.addColorStop(1, 'rgba(127, 29, 29, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(64, 64, 40, 0, Math.PI * 2); ctx.fill();
+      for (let i = 0; i < 18; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 18 + Math.random() * 34;
+        const rx = 64 + Math.cos(a) * r;
+        const ry = 64 + Math.sin(a) * r;
+        const rad = 3 + Math.random() * 9;
+        ctx.fillStyle = `rgba(${105 + Math.floor(Math.random() * 45)}, ${6 + Math.floor(Math.random() * 14)}, ${10 + Math.floor(Math.random() * 16)}, ${0.58 + Math.random() * 0.35})`;
+        ctx.beginPath(); ctx.arc(rx, ry, rad, 0, Math.PI * 2); ctx.fill();
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+    const bloodPoolTex = createBloodSplatterTexture();
+    const bloodPoolGeo = new THREE.PlaneGeometry(1.8, 1.8);
+    const bloodPools = Array.from({ length: 36 }, () => {
+      const m = new THREE.Mesh(
+        bloodPoolGeo,
+        new THREE.MeshBasicMaterial({ map: bloodPoolTex, transparent: true, opacity: 0, depthWrite: false })
+      );
+      m.rotation.x = -Math.PI / 2; m.position.y = 0.028; m.visible = false; scene.add(m);
+      return { mesh: m, active: false, life: 0, maxLife: 18, targetScale: 1, scale: 0.2 };
+    });
+    function spawnBloodPool(x, z, targetScale = 1.0) {
+      let bp = bloodPools.find(p => !p.active);
+      if (!bp) bp = bloodPools.reduce((a, b) => (a.life < b.life ? a : b));
+      bp.active = true; bp.maxLife = 18; bp.life = bp.maxLife;
+      bp.targetScale = targetScale * (0.85 + Math.random() * 0.4);
+      bp.scale = 0.25;
+      bp.mesh.position.set(x, 0.028 + Math.random() * 0.004, z);
+      bp.mesh.rotation.z = Math.random() * Math.PI * 2;
+      bp.mesh.scale.setScalar(bp.scale);
+      bp.mesh.material.opacity = 0.92;
+      bp.mesh.visible = true;
+    }
+
+    const bloodDropGeo = new THREE.SphereGeometry(0.055, 6, 5);
+    const bloodDrops = Array.from({ length: 96 }, () => {
+      const m = new THREE.Mesh(bloodDropGeo, new THREE.MeshBasicMaterial({ color: 0xb91c1c, transparent: true, opacity: 0.95 }));
+      m.visible = false; scene.add(m);
+      return { mesh: m, active: false, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.55, poolOnLand: false };
+    });
+    function spawnBloodBurst(x, y, z, dirX = 0, dirZ = 0, count = 16, speedMul = 1.0, addPool = false) {
+      const dl = Math.hypot(dirX, dirZ);
+      const nx = dl > 0.01 ? dirX / dl : 0;
+      const nz = dl > 0.01 ? dirZ / dl : 0;
+      let n = 0;
+      for (const b of bloodDrops) {
+        if (b.active) continue;
+        b.active = true;
+        b.maxLife = 0.35 + Math.random() * 0.32;
+        b.life = b.maxLife;
+        b.mesh.material.color.setHex(Math.random() < 0.45 ? 0x7f1d1d : Math.random() < 0.8 ? 0xb91c1c : 0xdc2626);
+        b.mesh.material.opacity = 0.95;
+        b.mesh.position.set(x + (Math.random() - 0.5) * 0.2, y + (Math.random() - 0.5) * 0.24, z + (Math.random() - 0.5) * 0.2);
+        const a = Math.random() * Math.PI * 2;
+        const spreadSpd = (1.6 + Math.random() * 5.2) * speedMul;
+        const forwardKick = (dl > 0.01 ? (2.6 + Math.random() * 4.0) : 0) * speedMul;
+        b.vx = Math.cos(a) * spreadSpd + nx * forwardKick;
+        b.vy = (1.4 + Math.random() * 4.2) * speedMul;
+        b.vz = Math.sin(a) * spreadSpd + nz * forwardKick;
+        b.poolOnLand = (n < 2 && addPool);
+        b.mesh.scale.set(0.85, 0.85, 1.5);
+        b.mesh.visible = true;
+        if (++n >= count) break;
+      }
+      if (addPool) spawnBloodPool(x + nx * 0.35, z + nz * 0.35, 0.65 * speedMul);
+    }
+
+    const dangerRings = Array.from({ length: 8 }, () => {
+      const m = new THREE.Mesh(
+        new THREE.RingGeometry(0.82, 1.0, 36),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false })
+      );
+      m.rotation.x = -Math.PI / 2; m.position.y = 0.05; m.visible = false; scene.add(m);
+      return { mesh: m, active: false, life: 0, maxLife: 0.6, maxRadius: 3.2 };
+    });
+    function spawnDangerRing(x, z, maxRadius = 3.2, duration = 0.65, color = 0xef4444) {
+      const dr = dangerRings.find(r => !r.active);
+      if (!dr) return;
+      dr.active = true; dr.maxLife = duration; dr.life = duration; dr.maxRadius = maxRadius;
+      dr.mesh.material.color.setHex(color);
+      dr.mesh.position.set(x, 0.05, z);
+      dr.mesh.scale.setScalar(0.35);
+      dr.mesh.material.opacity = 0.82;
+      dr.mesh.visible = true;
+    }
+
+    const vignetteEl = document.getElementById('damage-vignette');
+    let vignetteFlash = 0;
+    function pulseDamageVignette(strength = 0.85) {
+      vignetteFlash = Math.max(vignetteFlash, strength);
+    }
+
+    const dmgProj = new THREE.Vector3();
+    function spawnDmgPop(x, y, z, text, color = '#f8fafc', scale = 1.0) {
+      dmgProj.set(x, y, z).project(camera);
+      if (dmgProj.z >= 1) return;
+      const sx = (dmgProj.x * 0.5 + 0.5) * window.innerWidth + (Math.random() - 0.5) * 24;
+      const sy = (-dmgProj.y * 0.5 + 0.5) * window.innerHeight + (Math.random() - 0.5) * 14;
+      const el = document.createElement('div');
+      el.className = 'dmg-pop';
+      el.textContent = text;
+      el.style.left = `${sx}px`;
+      el.style.top = `${sy}px`;
+      el.style.color = color;
+      el.style.fontSize = `${Math.round(14 * scale)}px`;
+      enemyBarsEl.appendChild(el);
+      setTimeout(() => el.remove(), 760);
+    }
+
+    function resetVfxPools() {
+      sparks.forEach(s => { s.active = false; s.mesh.visible = false; });
+      shockwaves.forEach(sw => { sw.active = false; sw.mesh.visible = false; });
+      bloodDrops.forEach(b => { b.active = false; b.mesh.visible = false; });
+      bloodPools.forEach(bp => { bp.active = false; bp.mesh.visible = false; });
+      dangerRings.forEach(dr => { dr.active = false; dr.mesh.visible = false; });
+      iaiActive = false; iaiWave.visible = false; iaiHitSet.clear();
+      vignetteFlash = 0; vignetteEl.style.opacity = '0';
+      enemyBarsEl.querySelectorAll('.dmg-pop').forEach(el => el.remove());
+    }
 
     // =========================================================================
     // 9. STATE, ENTITIES & WAVE SYSTEM
@@ -1529,9 +1891,9 @@
       bestWave: parseInt(localStorage.getItem('kage_best_wave') || '0', 10),
       bestKills: parseInt(localStorage.getItem('kage_best_kills') || '0', 10),
       bestParries: parseInt(localStorage.getItem('kage_best_parries') || '0', 10),
-      hitstop: 0, slowMo: 1.0, shake: 0, waveCooldown: 0,
+      hitstop: 0, slowMo: 1.0, slowMoTimer: 0, shake: 0, waveCooldown: 0, waveClearedShown: false,
       orbitYaw: 0.45, orbitPitch: 0.24, orbitDist: 5.2,
-      labAnim: 'idle', labTime: 0, labPaused: false, labSlowMo: false, lastLabSubPose: ''
+      labAnim: 'idle', labTime: 0, labPaused: false, labSlowMo: false, lastLabSubPose: '', labBloodDone: false
     };
 
     const player = {
@@ -1539,6 +1901,7 @@
       hp: 100, maxHp: 100, posture: 100, maxPosture: 100, iai: 40,
       anim: 'idle', animTime: 0,
       slashStep: 0, slashTimer: 0, slashCooldown: 0, comboReset: 0,
+      slashHitPending: false, slashHitDelay: 0, slashHitStep: 1, slashBuffered: false,
       parrying: false, parryWindow: 0, iaiPending: false,
       dashTimer: 0, dashCooldown: 0, dashDx: 0, dashDz: -1, invuln: 0
     };
@@ -1562,19 +1925,23 @@
       document.getElementById('btn-iai').classList.toggle('ready', ip >= 100);
       document.getElementById('btn-iai').classList.toggle('opacity-60', ip < 100);
       document.getElementById('wave-badge').textContent = `W${state.wave}`;
+      const aliveCount = enemies.filter(e => !e.dead).length;
+      document.getElementById('enemies-badge').textContent = aliveCount > 0 ? `×${aliveCount}` : 'CLR';
       document.getElementById('score-text').textContent = state.score;
       document.getElementById('parry-text').textContent = state.deflects;
       document.getElementById('combo-wrap').classList.toggle('hidden-el', state.combo < 2);
       document.getElementById('combo-text').textContent = state.combo;
       document.getElementById('gait-indicator').textContent = player.anim.replace('_', ' ');
 
-      const boss = enemies.find(e => e.role === 'boss');
+      const boss = enemies.find(e => e.role === 'boss' && !e.dead);
       document.getElementById('boss-hud').classList.toggle('hidden-el', !boss);
       if (boss) {
-        document.getElementById('boss-hp-bar').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+        const bpct = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+        document.getElementById('boss-hp-bar').style.width = bpct;
+        document.getElementById('boss-hp-ghost').style.width = bpct;
         document.getElementById('boss-posture-bar').style.width = `${Math.min(100, (boss.posture / boss.maxPosture) * 100)}%`;
       }
-      const canExec = enemies.some(e => e.staggerTimer > 0 && Math.hypot(e.x - player.x, e.z - player.z) < 4.5);
+      const canExec = enemies.some(e => !e.dead && e.staggerTimer > 0 && Math.hypot(e.x - player.x, e.z - player.z) < 4.5);
       document.getElementById('btn-exec').classList.toggle('hidden-el', !canExec);
     }
 
@@ -1591,42 +1958,53 @@
       const maxPosture = role === 'boss' ? 120 : role === 'oni' ? 75 : 42;
       const barEl = document.createElement('div');
       barEl.className = 'absolute w-14 -translate-x-1/2 -translate-y-full hidden-el text-center';
-      barEl.innerHTML = `<div class="exec-kanji text-rose-500 font-display text-lg font-black leading-none mb-0.5 hidden-el drop-shadow-[0_0_8px_rgba(239,68,68,0.9)]">殺</div><div class="w-full h-1.5 bg-slate-950/85 rounded-full overflow-hidden border border-white/15"><div class="hp-fill h-full bg-red-500" style="width:100%"></div></div><div class="w-full h-1 bg-slate-950/85 rounded-full overflow-hidden mt-0.5"><div class="pos-fill h-full bg-amber-300" style="width:0%"></div></div>`;
-      if (role !== 'boss') enemyBarsEl.appendChild(barEl);
+      barEl.innerHTML = `<div class="peril-kanji peril-pulse text-red-400 font-display text-lg font-black leading-none mb-0.5 hidden-el">危</div><div class="exec-kanji text-rose-500 font-display text-lg font-black leading-none mb-0.5 hidden-el drop-shadow-[0_0_8px_rgba(239,68,68,0.9)]">殺</div><div class="bar-track relative w-full h-1.5 bg-slate-950/85 rounded-full overflow-hidden border border-white/15"><div class="hp-ghost absolute inset-y-0 left-0 bg-amber-100/75" style="width:100%"></div><div class="hp-fill relative h-full bg-red-500" style="width:100%"></div></div><div class="bar-track w-full h-1 bg-slate-950/85 rounded-full overflow-hidden mt-0.5"><div class="pos-fill h-full bg-amber-300" style="width:0%"></div></div>`;
+      enemyBarsEl.appendChild(barEl);
+      spawnDangerRing(x, z, role === 'boss' ? 2.6 : 1.5, 0.75, role === 'boss' ? 0xfbbf24 : 0xef4444);
 
       enemies.push({
         role, rig, barEl, x, z, yaw: 0, hp: maxHp, maxHp, posture: 0, maxPosture,
-        staggerTimer: 0, state: 'approach', stateTimer: 0.7 + Math.random() * 0.8,
-        unblockable: false, hitDone: false, anim: 'idle', animTime: 0, strafeDir: Math.random() < 0.5 ? 1 : -1
+        staggerTimer: 0, hurtTimer: 0, dead: false, deathTimer: 0,
+        state: 'approach', stateTimer: 0.6 + Math.random() * 0.6,
+        attackType: 'quick', comboLeft: 0, strikeDuration: 0.36, hitAt: 0.14,
+        unblockable: false, hitDone: false, anim: 'idle', animTime: 0,
+        strafeDir: Math.random() < 0.5 ? 1 : -1, moveSpeed: 0
       });
     }
 
     function spawnWave(w) {
       Sound.taiko();
-      showCallout(w % 3 === 0 ? 'BOSS: IRON SHOGUN' : `WAVE ${w}`, w % 3 === 0 ? '#f87171' : '#e2e8f0');
-      const count = 2 + Math.min(4, Math.floor(w * 0.7));
+      const isBossWave = w % 3 === 0;
+      showCallout(isBossWave ? 'BOSS: IRON SHOGUN' : `WAVE ${w}`, isBossWave ? '#f87171' : '#e2e8f0');
+      const count = isBossWave ? Math.min(3, 1 + Math.floor(w / 3)) : (2 + Math.min(4, Math.floor(w * 0.7)));
       for (let i = 0; i < count; i++) {
-        const a = (i / count) * Math.PI * 2;
-        const role = (w >= 2 && i === 0 && w % 3 !== 0) ? 'oni' : 'ashigaru';
-        spawnEnemy(role, Math.sin(a) * 11.5, Math.cos(a) * 11.5);
+        const a = (i / count) * Math.PI * 2 + 0.35;
+        const role = (w >= 2 && i === 0 && !isBossWave) ? 'oni' : (w >= 4 && i === 1 && !isBossWave) ? 'oni' : 'ashigaru';
+        spawnEnemy(role, Math.sin(a) * 10.5, Math.cos(a) * 10.5);
       }
-      if (w % 3 === 0) spawnEnemy('boss', 0, -12.5);
+      if (isBossWave) spawnEnemy('boss', 0, -11.5);
     }
 
     function resetGame() {
       clearEnemies();
+      resetVfxPools();
       titleBossRig.root.visible = false;
       titleBossRig.trail.clear();
       playerRig.trail.clear();
+      playerRig.hitFlash = 0;
+      playerRig.armorMat.emissive.setHex(0x000000);
+      playerRig.robeMat.emissive.setHex(0x000000);
       labGridMesh.visible = false;
-      state.wave = 1; state.score = 0; state.combo = 0; state.maxCombo = 0;
-      state.kills = 0; state.deflects = 0; state.hitstop = 0; state.slowMo = 1; state.shake = 0;
-      player.x = 0; player.z = 5; player.yaw = Math.PI;
+      state.wave = 1; state.score = 0; state.combo = 0; state.maxCombo = 0; state.comboTimer = 0;
+      state.kills = 0; state.deflects = 0; state.hitstop = 0; state.slowMo = 1; state.slowMoTimer = 0;
+      state.shake = 0; state.waveCooldown = 0; state.waveClearedShown = false;
+      player.x = 0; player.z = 5; player.yaw = Math.PI; player.speed = 0;
       player.hp = player.maxHp; player.posture = player.maxPosture; player.iai = 40;
-      player.slashStep = 0; player.slashTimer = 0; player.slashCooldown = 0;
+      player.anim = 'idle'; player.animTime = 0;
+      player.slashStep = 0; player.slashTimer = 0; player.slashCooldown = 0; player.comboReset = 0;
+      player.slashHitPending = false; player.slashHitDelay = 0; player.slashBuffered = false;
       player.parrying = false; player.parryWindow = 0; player.iaiPending = false;
-      player.dashTimer = 0; player.invuln = 0;
-      iaiActive = false; iaiWave.visible = false;
+      player.dashTimer = 0; player.dashCooldown = 0; player.invuln = 0;
       spawnWave(1);
       updateHUD();
     }
@@ -1635,60 +2013,144 @@
     // 10. COMBAT ACTIONS
     // =========================================================================
     function triggerSlash() {
-      if (state.mode !== 'playing' || state.portraitBlocked || player.slashCooldown > 0 || player.dashTimer > 0) return;
+      if (state.mode !== 'playing' || state.portraitBlocked || player.iaiPending) return;
+      if (player.dashTimer > 0) return;
+      if (player.slashCooldown > 0) {
+        if (player.slashCooldown < 0.18) player.slashBuffered = true;
+        return;
+      }
       Sound.unlock();
       playerRig.trail.clear();
+      player.slashBuffered = false;
       player.slashStep = player.comboReset > 0 ? (player.slashStep % 4) + 1 : 1;
       player.anim = 'slash' + player.slashStep;
       player.animTime = 0;
-      player.slashTimer = player.slashStep === 4 ? 0.54 : player.slashStep === 3 ? 0.38 : 0.3;
-      player.slashCooldown = player.slashStep === 4 ? 0.45 : player.slashStep === 3 ? 0.32 : 0.25;
-      player.comboReset = 1.0;
+      player.slashTimer = player.slashStep === 4 ? 0.56 : player.slashStep === 3 ? 0.40 : 0.31;
+      player.slashCooldown = player.slashStep === 4 ? 0.46 : player.slashStep === 3 ? 0.33 : 0.25;
+      player.slashHitPending = true;
+      player.slashHitStep = player.slashStep;
+      player.slashHitDelay = player.slashStep === 4 ? 0.24 : player.slashStep === 3 ? 0.11 : 0.09;
+      player.comboReset = 1.05;
       Sound.slash(player.slashStep);
+
+      // Soft aim-assist step toward nearest enemy in front during combo
+      let best = null, bestD = 5.2;
+      for (const e of enemies) {
+        if (e.dead) continue;
+        const d = Math.hypot(e.x - player.x, e.z - player.z);
+        if (d < bestD) { bestD = d; best = e; }
+      }
+      if (best && (state.lockOn || bestD < 4.2)) {
+        player.yaw = Math.atan2(best.x - player.x, best.z - player.z);
+      }
       player.x += Math.sin(player.yaw) * 0.65;
       player.z += Math.cos(player.yaw) * 0.65;
+    }
 
-      const reach = player.slashStep === 4 ? 4.4 : 3.5;
+    function resolvePlayerSlash(step) {
+      const reach = step === 4 ? 4.6 : step === 3 ? 3.9 : 3.7;
+      const fwdX = Math.sin(player.yaw), fwdZ = Math.cos(player.yaw);
       let hitAny = false;
       for (let i = enemies.length - 1; i >= 0; i--) {
         const e = enemies[i];
-        if (Math.hypot(e.x - player.x, e.z - player.z) <= reach) {
-          damageEnemy(e, player.slashStep === 4 ? 54 : 26, false);
-          hitAny = true;
+        if (e.dead) continue;
+        const dx = e.x - player.x, dz = e.z - player.z;
+        const d = Math.hypot(dx, dz);
+        if (d > reach) continue;
+        if (step !== 3 && d > 1.2) {
+          const dot = (dx * fwdX + dz * fwdZ) / d;
+          if (dot < -0.15) continue; // generous forward cleave cone; slash3 is full 360°
         }
+        const dmg = step === 4 ? 54 : step === 3 ? 34 : 26;
+        damageEnemy(e, dmg, { isExec: false, heavy: step === 4 || step === 3, dirX: dx, dirZ: dz });
+        hitAny = true;
       }
-      if (player.slashStep === 4) spawnShockwave(player.x + Math.sin(player.yaw) * 1.4, player.z + Math.cos(player.yaw) * 1.4, 0xfbbf24);
-      if (hitAny) { state.hitstop = player.slashStep === 4 ? 0.065 : 0.038; state.shake = Math.max(state.shake, 0.24); }
+      if (step === 4) {
+        spawnShockwave(player.x + fwdX * 1.45, player.z + fwdZ * 1.45, 0xfbbf24);
+        state.shake = Math.max(state.shake, 0.28);
+      }
+      if (hitAny) {
+        state.hitstop = step === 4 ? 0.072 : 0.038;
+        state.shake = Math.max(state.shake, step === 4 ? 0.34 : 0.2);
+      }
     }
 
     function triggerExecute() {
-      if (state.mode !== 'playing' || state.portraitBlocked) return;
-      const target = enemies.find(e => e.staggerTimer > 0 && Math.hypot(e.x - player.x, e.z - player.z) < 4.5);
+      if (state.mode !== 'playing' || state.portraitBlocked || player.iaiPending) return;
+      const target = enemies.find(e => !e.dead && e.staggerTimer > 0 && Math.hypot(e.x - player.x, e.z - player.z) < 4.6);
       if (!target) return;
       Sound.unlock(); Sound.taiko(); Sound.hit(true);
       playerRig.trail.clear();
-      player.x = target.x - Math.sin(target.yaw) * 1.25;
-      player.z = target.z - Math.cos(target.yaw) * 1.25;
+      player.slashHitPending = false;
+      player.slashBuffered = false;
+      player.invuln = 0.72;
+      player.x = target.x - Math.sin(target.yaw) * 1.2;
+      player.z = target.z - Math.cos(target.yaw) * 1.2;
       player.yaw = Math.atan2(target.x - player.x, target.z - player.z);
-      player.anim = 'slash3'; player.animTime = 0; player.slashTimer = 0.45;
-      state.slowMo = 0.38; state.shake = 0.38;
+      player.anim = 'execute'; player.animTime = 0; player.slashTimer = 0.68; player.slashCooldown = 0.68;
+      state.slowMo = 0.36; state.slowMoTimer = 0.48; state.shake = 0.42;
       showCallout('NINSATSU • 殺', '#fb7185');
-      spawnSparks(target.x, 1.4, target.z, 0xef4444, 24);
+      const dx = target.x - player.x, dz = target.z - player.z;
+      spawnSparks(target.x, 1.4, target.z, 0xfde047, 16);
+      spawnBloodBurst(target.x, 1.38, target.z, dx, dz, 36, 1.35, true);
+      spawnBloodPool(target.x, target.z, target.role === 'boss' ? 1.85 : 1.3);
       spawnShockwave(target.x, target.z, 0xef4444);
-      damageEnemy(target, 999, true);
-      setTimeout(() => { state.slowMo = 1.0; }, 420);
+      damageEnemy(target, 999, { isExec: true, heavy: true, dirX: dx, dirZ: dz });
     }
 
-    function damageEnemy(e, dmg, isExec) {
+    function damageEnemy(e, dmg, opts = {}) {
+      if (e.dead) return;
+      const isExec = typeof opts === 'boolean' ? opts : !!opts.isExec;
+      const heavy = typeof opts === 'object' ? !!opts.heavy : false;
+      const dirX = (opts && opts.dirX !== undefined) ? opts.dirX : (e.x - player.x);
+      const dirZ = (opts && opts.dirZ !== undefined) ? opts.dirZ : (e.z - player.z);
+
       e.hp -= dmg;
-      e.posture = Math.min(e.maxPosture, e.posture + 16);
-      player.iai = Math.min(100, player.iai + (isExec ? 26 : 12));
+      e.posture = Math.min(e.maxPosture, e.posture + (heavy ? 24 : 16));
+      player.iai = Math.min(100, player.iai + (isExec ? 26 : heavy ? 14 : 11));
       state.combo++; state.maxCombo = Math.max(state.maxCombo, state.combo); state.comboTimer = 2.8;
-      state.score += isExec ? 300 : 45 * Math.min(5, Math.ceil(state.combo / 3));
-      if (!isExec) { Sound.hit(false); spawnSparks(e.x, 1.35, e.z, 0xfbbf24, 10); }
+      state.score += isExec ? 300 : (heavy ? 60 : 45) * Math.min(5, Math.ceil(state.combo / 3));
+
+      e.rig.flashArmor(isExec ? 0xfef2f2 : 0xef4444, heavy ? 0.18 : 0.13);
+      spawnDmgPop(e.x, 2.35, e.z, isExec ? '殺!' : String(dmg), isExec ? '#fb7185' : heavy ? '#fde047' : '#f8fafc', isExec ? 1.45 : heavy ? 1.2 : 1.0);
+
+      if (!isExec) {
+        Sound.hit(heavy);
+        spawnSparks(e.x, 1.32, e.z, heavy ? 0xfef08a : 0xfbbf24, heavy ? 12 : 8);
+        spawnBloodBurst(e.x, 1.32, e.z, dirX, dirZ, heavy ? 22 : 14, heavy ? 1.15 : 0.92, heavy || e.hp <= 0);
+      }
+
       if (e.hp <= 0) {
-        const idx = enemies.indexOf(e);
-        if (idx !== -1) { enemies.splice(idx, 1); e.rig.dispose(); e.barEl.remove(); state.kills++; state.score += e.role === 'boss' ? 1200 : 140; }
+        e.hp = 0;
+        e.dead = true;
+        e.deathTimer = 0.95;
+        e.staggerTimer = 0;
+        e.anim = 'death';
+        e.animTime = 0;
+        e.rig.staggerRing.visible = false;
+        e.rig.bladeMat.emissive.setHex(0x000000);
+        e.barEl.classList.add('hidden-el');
+        state.kills++;
+        state.score += e.role === 'boss' ? 1200 : e.role === 'oni' ? 260 : 140;
+        spawnBloodBurst(e.x, 1.15, e.z, dirX, dirZ, e.role === 'boss' ? 40 : 24, e.role === 'boss' ? 1.4 : 1.05, true);
+        spawnBloodPool(e.x, e.z, e.role === 'boss' ? 1.65 : 1.05);
+      } else {
+        if (e.posture >= e.maxPosture && e.staggerTimer <= 0) {
+          e.staggerTimer = 3.2;
+          e.state = 'recover';
+          e.rig.bladeMat.emissive.setHex(0x000000);
+          spawnSparks(e.x, 1.5, e.z, 0xfde047, 14);
+          showCallout('STAGGER!', '#fde047');
+        } else if (e.staggerTimer <= 0 && (e.role === 'ashigaru' || (e.role === 'oni' && heavy && e.state !== 'windup'))) {
+          // Brief knockback & hurt flinch (Boss holds super-armor during swings)
+          e.hurtTimer = 0.24;
+          e.anim = 'hurt';
+          e.animTime = 0;
+          e.rig.bladeMat.emissive.setHex(0x000000);
+          const kl = Math.hypot(dirX, dirZ) || 1;
+          e.x += (dirX / kl) * (heavy ? 0.55 : 0.28);
+          e.z += (dirZ / kl) * (heavy ? 0.55 : 0.28);
+        }
       }
       updateHUD();
     }
@@ -1714,9 +2176,12 @@
     }
 
     function triggerDash() {
-      if (state.mode !== 'playing' || state.portraitBlocked || player.dashCooldown > 0) return;
+      if (state.mode !== 'playing' || state.portraitBlocked || player.dashCooldown > 0 || player.iaiPending) return;
       Sound.unlock(); Sound.slash(1);
-      player.dashTimer = 0.22; player.dashCooldown = 0.52; player.invuln = 0.35;
+      player.slashHitPending = false;
+      player.slashBuffered = false;
+      player.slashTimer = 0;
+      player.dashTimer = 0.22; player.dashCooldown = 0.5; player.invuln = 0.36;
       player.anim = 'dash'; player.animTime = 0;
       const mv = getCameraRelativeMove();
       if (mv.mag > 0.15) { player.dashDx = mv.x; player.dashDz = mv.z; player.yaw = Math.atan2(mv.x, mv.z); }
@@ -1725,11 +2190,20 @@
     }
 
     function triggerIaijutsu() {
-      if (state.mode !== 'playing' || state.portraitBlocked || player.iai < 100) return;
+      if (state.mode !== 'playing' || state.portraitBlocked || player.iaiPending) return;
+      if (player.iai < 100) {
+        showCallout(`IAI ${Math.floor(player.iai)}%`, '#7dd3fc');
+        return;
+      }
       Sound.unlock(); Sound.unsheathe();
       playerRig.trail.clear();
+      player.slashHitPending = false;
+      player.slashBuffered = false;
+      player.dashTimer = 0;
       player.iai = 0; player.anim = 'iaijutsu'; player.animTime = 0; player.slashTimer = 0.85;
+      player.invuln = 0.6;
       player.iaiPending = true;
+      iaiHitSet.clear();
       showCallout('BATTOJUTSU!', '#7dd3fc');
       updateHUD();
     }
@@ -1837,12 +2311,40 @@
     const endJoy = (e) => { for (const t of e.changedTouches) { if (t.identifier === joyId) { joyId = null; moveInput.x = 0; moveInput.z = 0; joyBase.classList.add('hidden-el'); } } };
     joyZone.addEventListener('touchend', endJoy); joyZone.addEventListener('touchcancel', endJoy);
 
+    const activeHoldUps = new Set();
+    function releaseAllHolds() {
+      activeHoldUps.forEach(fn => fn());
+      activeHoldUps.clear();
+    }
+    window.addEventListener('mouseup', releaseAllHolds);
+    window.addEventListener('touchend', releaseAllHolds);
+    window.addEventListener('touchcancel', releaseAllHolds);
+    window.addEventListener('blur', () => {
+      keys.clear();
+      releaseAllHolds();
+      player.parrying = false;
+    });
+
     function bindBtn(id, onDown, onUp) {
       const el = document.getElementById(id);
-      const down = (e) => { e.preventDefault(); e.stopPropagation(); el.classList.add('active'); onDown(); };
-      const up = (e) => { e.preventDefault(); el.classList.remove('active'); if (onUp) onUp(); };
+      const release = () => {
+        el.classList.remove('active');
+        if (onUp) onUp();
+      };
+      const down = (e) => {
+        e.preventDefault(); e.stopPropagation();
+        el.classList.add('active');
+        if (onUp) activeHoldUps.add(release);
+        onDown();
+      };
+      const up = (e) => {
+        e.preventDefault();
+        activeHoldUps.delete(release);
+        release();
+      };
       el.addEventListener('touchstart', down, { passive: false });
       el.addEventListener('touchend', up, { passive: false });
+      el.addEventListener('touchcancel', up, { passive: false });
       el.addEventListener('mousedown', down);
       el.addEventListener('mouseup', up);
     }
@@ -1874,28 +2376,49 @@
       Sound.unlock();
       state.mode = 'lab';
       clearEnemies();
+      resetVfxPools();
       titleBossRig.root.visible = false;
       titleBossRig.trail.clear();
       playerRig.trail.clear();
+      player.parrying = false;
       player.iaiPending = false;
-      iaiActive = false; iaiWave.visible = false;
+      player.slashHitPending = false;
+      player.slashBuffered = false;
+      player.anim = 'idle';
       state.lastLabSubPose = '';
+      state.labTime = 0;
+      state.labBloodDone = false;
       labGridMesh.visible = true;
       playerRig.root.position.set(0, 0, 0); playerRig.root.rotation.y = 0;
       document.getElementById('screen-title').classList.add('hidden-el');
+      document.getElementById('screen-defeat').classList.add('hidden-el');
+      document.getElementById('screen-pause').classList.add('hidden-el');
       document.getElementById('hud').classList.add('hidden-el');
       document.getElementById('top-utils').classList.remove('hidden-el');
       document.getElementById('anim-lab').classList.remove('hidden-el');
     }
     function togglePause() {
-      if (state.mode === 'playing') { state.mode = 'paused'; document.getElementById('screen-pause').classList.remove('hidden-el'); }
-      else if (state.mode === 'paused') { state.mode = 'playing'; document.getElementById('screen-pause').classList.add('hidden-el'); }
+      if (state.mode === 'playing') {
+        state.mode = 'paused';
+        player.parrying = false;
+        releaseAllHolds();
+        document.getElementById('screen-pause').classList.remove('hidden-el');
+      } else if (state.mode === 'paused') {
+        state.mode = 'playing';
+        document.getElementById('screen-pause').classList.add('hidden-el');
+      }
     }
     function triggerDefeat() {
       state.mode = 'defeat';
+      player.parrying = false;
       player.iaiPending = false;
-      iaiActive = false; iaiWave.visible = false;
+      player.slashHitPending = false;
+      player.slashBuffered = false;
+      state.slowMo = 1.0; state.slowMoTimer = 0;
+      iaiActive = false; iaiWave.visible = false; iaiHitSet.clear();
       playerRig.trail.clear();
+      releaseAllHolds();
+      enemies.forEach(e => e.barEl.classList.add('hidden-el'));
       if (state.wave > state.bestWave) { state.bestWave = state.wave; localStorage.setItem('kage_best_wave', String(state.bestWave)); }
       if (state.kills > state.bestKills) { state.bestKills = state.kills; localStorage.setItem('kage_best_kills', String(state.bestKills)); }
       if (state.deflects > state.bestParries) { state.bestParries = state.deflects; localStorage.setItem('kage_best_parries', String(state.bestParries)); }
@@ -1905,6 +2428,113 @@
       document.getElementById('stat-combo').textContent = state.maxCombo;
       document.getElementById('hud').classList.add('hidden-el');
       document.getElementById('screen-defeat').classList.remove('hidden-el');
+    }
+
+    function pickEnemyAttack(e, dist) {
+      e.hitDone = false;
+      e.animTime = 0;
+      const r = Math.random();
+      if (e.role === 'boss') {
+        if (dist > 4.2 || r < 0.24) {
+          e.attackType = 'boss_slam'; e.unblockable = true; e.comboLeft = 0;
+          e.state = 'strike'; e.stateTimer = 0.94; e.strikeDuration = 0.94; e.hitAt = 0.66;
+          e.anim = 'boss_slam';
+          spawnDangerRing(e.x, e.z, 4.4, 0.72, 0xef4444);
+          return;
+        }
+        if (r < 0.48) {
+          e.attackType = 'sweep'; e.unblockable = true; e.comboLeft = 0;
+          e.state = 'windup'; e.stateTimer = 0.68; e.strikeDuration = 0.48; e.hitAt = 0.16;
+          e.anim = 'windup_sweep';
+          spawnDangerRing(e.x, e.z, 4.0, 0.68, 0xef4444);
+        } else if (r < 0.72) {
+          e.attackType = 'thrust'; e.unblockable = false; e.comboLeft = 0;
+          e.state = 'windup'; e.stateTimer = 0.56; e.strikeDuration = 0.38; e.hitAt = 0.14;
+          e.anim = 'windup_thrust';
+        } else {
+          e.attackType = 'quick'; e.unblockable = false; e.comboLeft = 2;
+          e.state = 'windup'; e.stateTimer = 0.48; e.strikeDuration = 0.36; e.hitAt = 0.14;
+          e.anim = 'windup_quick';
+        }
+      } else if (e.role === 'oni') {
+        if (r < 0.36) {
+          e.attackType = 'heavy'; e.unblockable = r < 0.22; e.comboLeft = 0;
+          e.state = 'windup'; e.stateTimer = e.unblockable ? 0.78 : 0.66; e.strikeDuration = 0.38; e.hitAt = 0.14;
+          e.anim = 'windup_heavy';
+          if (e.unblockable) spawnDangerRing(e.x, e.z, 3.2, 0.78, 0xef4444);
+        } else if (r < 0.68) {
+          e.attackType = 'quick'; e.unblockable = false; e.comboLeft = 1;
+          e.state = 'windup'; e.stateTimer = 0.48; e.strikeDuration = 0.36; e.hitAt = 0.14;
+          e.anim = 'windup_quick';
+        } else {
+          e.attackType = 'thrust'; e.unblockable = false; e.comboLeft = 0;
+          e.state = 'windup'; e.stateTimer = 0.54; e.strikeDuration = 0.36; e.hitAt = 0.13;
+          e.anim = 'windup_thrust';
+        }
+      } else {
+        if (r < 0.34) {
+          e.attackType = 'thrust'; e.unblockable = false; e.comboLeft = 0;
+          e.state = 'windup'; e.stateTimer = 0.55; e.strikeDuration = 0.36; e.hitAt = 0.13;
+          e.anim = 'windup_thrust';
+        } else if (state.wave >= 2 && r < 0.62) {
+          e.attackType = 'quick'; e.unblockable = false; e.comboLeft = 1;
+          e.state = 'windup'; e.stateTimer = 0.48; e.strikeDuration = 0.34; e.hitAt = 0.13;
+          e.anim = 'windup_quick';
+        } else {
+          e.attackType = 'quick'; e.unblockable = false; e.comboLeft = 0;
+          e.state = 'windup'; e.stateTimer = 0.52; e.strikeDuration = 0.36; e.hitAt = 0.14;
+          e.anim = 'windup_quick';
+        }
+      }
+    }
+
+    function updateVfxPools(dt) {
+      for (const s of sparks) {
+        if (!s.active) continue;
+        s.life -= dt; s.vy -= 12 * dt;
+        s.mesh.position.x += s.vx * dt; s.mesh.position.y += s.vy * dt; s.mesh.position.z += s.vz * dt;
+        if (s.life <= 0) { s.active = false; s.mesh.visible = false; }
+      }
+      for (const b of bloodDrops) {
+        if (!b.active) continue;
+        b.life -= dt; b.vy -= 15.5 * dt;
+        b.mesh.position.x += b.vx * dt; b.mesh.position.y += b.vy * dt; b.mesh.position.z += b.vz * dt;
+        b.mesh.lookAt(b.mesh.position.x + b.vx, b.mesh.position.y + b.vy, b.mesh.position.z + b.vz);
+        b.mesh.material.opacity = Math.max(0, (b.life / b.maxLife) * 0.96);
+        if (b.mesh.position.y <= 0.04) {
+          if (b.poolOnLand) {
+            spawnBloodPool(b.mesh.position.x, b.mesh.position.z, 0.45);
+            b.poolOnLand = false;
+          }
+          b.active = false; b.mesh.visible = false;
+        } else if (b.life <= 0) {
+          b.active = false; b.mesh.visible = false;
+        }
+      }
+      for (const bp of bloodPools) {
+        if (!bp.active) continue;
+        bp.life -= dt;
+        if (bp.scale < bp.targetScale) {
+          bp.scale = Math.min(bp.targetScale, bp.scale + dt * 3.8);
+          bp.mesh.scale.setScalar(bp.scale);
+        }
+        if (bp.life < 3.0) bp.mesh.material.opacity = Math.max(0, (bp.life / 3.0) * 0.92);
+        if (bp.life <= 0) { bp.active = false; bp.mesh.visible = false; }
+      }
+      for (const sw of shockwaves) {
+        if (!sw.active) continue;
+        sw.life -= dt; sw.scale += dt * 11; sw.mesh.scale.setScalar(sw.scale);
+        sw.mesh.material.opacity = Math.max(0, sw.life * 1.6);
+        if (sw.life <= 0) { sw.active = false; sw.mesh.visible = false; }
+      }
+      for (const dr of dangerRings) {
+        if (!dr.active) continue;
+        dr.life -= dt;
+        const prog = 1 - Math.max(0, dr.life / dr.maxLife);
+        dr.mesh.scale.setScalar(0.35 + prog * dr.maxRadius);
+        dr.mesh.material.opacity = Math.max(0, (1 - prog * 0.65) * 0.85);
+        if (dr.life <= 0) { dr.active = false; dr.mesh.visible = false; }
+      }
     }
 
     document.getElementById('btn-play').addEventListener('click', openPlay);
@@ -1928,9 +2558,14 @@
         state.labAnim = btn.dataset.anim;
         state.labTime = 0;
         state.lastLabSubPose = '';
+        state.labBloodDone = false;
         playerRig.trail.clear();
         if (state.labAnim === 'iaijutsu') Sound.unsheathe();
         if (state.labAnim === 'parry') Sound.deflect(true);
+        if (state.labAnim === 'hurt') {
+          playerRig.flashArmor(0xef4444, 0.16);
+          spawnBloodBurst(0, 1.32, 0.15, 0, -1, 18, 0.95, true);
+        }
       });
     });
 
@@ -1947,7 +2582,8 @@
     function animate() {
       requestAnimationFrame(animate);
       const now = performance.now();
-      let dt = Math.min(0.05, (now - lastTime) * 0.001);
+      const rawDt = Math.min(0.05, (now - lastTime) * 0.001);
+      let dt = rawDt;
       lastTime = now;
       const windTime = now * 0.001;
 
@@ -1988,7 +2624,6 @@
           playerRig.gaitPhase += ldt * 6.0;
           labGridTex.offset.y += ldt * 0.95;
         } else if (poseName === 'walk_back') {
-          // DECREASING gait phase for TRUE backward walk!
           playerRig.gaitPhase -= ldt * 5.0;
           labGridTex.offset.y -= ldt * 0.65;
         } else if (poseName === 'run') {
@@ -2001,15 +2636,42 @@
           playerRig.gaitPhase += ldt * 7.2;
           labGridTex.offset.x += ldt * 0.9;
         } else if (poseName === 'combo') {
-          const cycle = state.labTime % 1.65;
+          const cycle = state.labTime % 1.72;
           if (cycle < 0.34) { poseName = 'slash1'; pt = cycle; }
           else if (cycle < 0.68) { poseName = 'slash2'; pt = cycle - 0.34; }
-          else if (cycle < 1.08) { poseName = 'slash3'; pt = cycle - 0.68; }
-          else { poseName = 'slash4'; pt = cycle - 1.08; }
-        } else if (poseName === 'boss_slam') { poseName = 'slash4'; pt = state.labTime % 0.75; }
-        else if (poseName === 'execute') { poseName = 'slash3'; pt = state.labTime % 0.6; }
-        else if (poseName === 'iaijutsu') { pt = state.labTime % 1.1; }
-        else if (poseName === 'death') { pt = state.labTime % 1.6; }
+          else if (cycle < 1.10) { poseName = 'slash3'; pt = cycle - 0.68; }
+          else { poseName = 'slash4'; pt = cycle - 1.10; }
+        } else if (poseName === 'boss_slam') {
+          pt = state.labTime % 1.2;
+          if (pt > 0.66 && !state.labBloodDone) { state.labBloodDone = true; spawnShockwave(0, 0.9, 0xf97316); spawnSparks(0, 0.4, 0.9, 0xfbbf24, 16); }
+          if (pt < 0.1) state.labBloodDone = false;
+        } else if (poseName === 'execute') {
+          pt = state.labTime % 1.05;
+          if (pt > 0.28 && !state.labBloodDone) { state.labBloodDone = true; spawnBloodBurst(0, 1.35, 1.15, 0, 1, 26, 1.1, true); spawnShockwave(0, 1.15, 0xef4444); }
+          if (pt < 0.1) state.labBloodDone = false;
+        } else if (poseName === 'enemy_slash') {
+          const cycle = state.labTime % 1.1;
+          if (cycle < 0.48) { poseName = 'windup_quick'; pt = cycle; }
+          else { poseName = 'enemy_slash'; pt = cycle - 0.48; }
+        } else if (poseName === 'enemy_thrust') {
+          const cycle = state.labTime % 1.2;
+          if (cycle < 0.58) { poseName = 'windup_thrust'; pt = cycle; }
+          else { poseName = 'enemy_thrust'; pt = cycle - 0.58; }
+        } else if (poseName === 'enemy_sweep') {
+          const cycle = state.labTime % 1.35;
+          if (cycle < 0.68) { poseName = 'windup_sweep'; pt = cycle; }
+          else { poseName = 'enemy_sweep'; pt = cycle - 0.68; }
+        } else if (poseName === 'hurt') {
+          pt = state.labTime % 0.65;
+          if (pt > 0.04 && !state.labBloodDone) { state.labBloodDone = true; playerRig.flashArmor(0xef4444, 0.15); spawnBloodBurst(0, 1.3, 0.2, 0, -1, 14, 0.85, false); }
+          if (pt < 0.04) state.labBloodDone = false;
+        } else if (poseName === 'iaijutsu') {
+          pt = state.labTime % 1.15;
+        } else if (poseName === 'death') {
+          pt = state.labTime % 1.6;
+          if (pt > 0.65 && !state.labBloodDone) { state.labBloodDone = true; spawnBloodPool(0, 0.25, 1.0); }
+          if (pt < 0.1) state.labBloodDone = false;
+        }
 
         if (poseName !== state.lastLabSubPose) {
           playerRig.trail.clear();
@@ -2018,8 +2680,8 @@
 
         const simSpeed = poseName === 'run' ? 7.8 : (poseName === 'walk_fwd' || poseName === 'walk_back') ? 3.5 : 0;
         applyPose(playerRig, poseName, pt, ldt, simSpeed, windTime);
+        updateVfxPools(ldt);
 
-        // Shift look target slightly right so character frames cleanly in left 70% beside drawer
         camera.position.set(
           Math.sin(state.orbitYaw) * Math.cos(state.orbitPitch) * state.orbitDist,
           1.3 + Math.sin(state.orbitPitch) * state.orbitDist,
@@ -2027,16 +2689,21 @@
         );
         camera.lookAt(0.7, 1.0, 0);
       } else if (state.mode === 'playing') {
-        if (state.hitstop > 0) { state.hitstop -= dt; dt *= 0.1; }
+        if (state.slowMoTimer > 0) {
+          state.slowMoTimer -= rawDt;
+          if (state.slowMoTimer <= 0) state.slowMo = 1.0;
+        }
+        if (state.hitstop > 0) { state.hitstop -= rawDt; dt *= 0.1; }
         dt *= state.slowMo;
 
         const mv = getCameraRelativeMove();
 
-        // Find nearest enemy for Lock-On
+        // Find nearest LIVING enemy for Lock-On
         let lockTarget = null;
-        if (state.lockOn && enemies.length > 0) {
+        if (state.lockOn) {
           let bestD = Infinity;
           for (const e of enemies) {
+            if (e.dead) continue;
             const d = Math.hypot(e.x - player.x, e.z - player.z);
             if (d < bestD) { bestD = d; lockTarget = e; }
           }
@@ -2046,7 +2713,7 @@
           player.dashTimer -= dt;
           player.x += player.dashDx * 17 * dt; player.z += player.dashDz * 17 * dt;
           player.speed = 17;
-        } else if (mv.mag > 0.08 && player.slashTimer <= 0.1) {
+        } else if (mv.mag > 0.08 && player.slashTimer <= 0.1 && !player.iaiPending) {
           const isSprint = mv.mag > 0.68 && !player.parrying && !lockTarget;
           const spd = player.parrying ? 3.2 : lockTarget ? 4.6 : isSprint ? 7.8 : 4.2;
           player.x += mv.x * spd * dt;
@@ -2057,13 +2724,12 @@
             const toTarget = Math.atan2(lockTarget.x - player.x, lockTarget.z - player.z);
             player.yaw += shortestAngleDiff(player.yaw, toTarget) * Math.min(1, dt * 14);
           } else {
-            // Free-Movement Mode: smoothly rotate local +Z toward travel direction (ZERO moonwalking!)
             const targetYaw = Math.atan2(mv.x, mv.z);
             player.yaw += shortestAngleDiff(player.yaw, targetYaw) * Math.min(1, dt * 14);
           }
         } else {
           player.speed = 0;
-          if (lockTarget && player.slashTimer <= 0) {
+          if (lockTarget && player.slashTimer <= 0 && !player.iaiPending) {
             const toTarget = Math.atan2(lockTarget.x - player.x, lockTarget.z - player.z);
             player.yaw += shortestAngleDiff(player.yaw, toTarget) * Math.min(1, dt * 10);
           }
@@ -2074,6 +2740,16 @@
 
         if (player.slashTimer > 0) player.slashTimer -= dt;
         if (player.slashCooldown > 0) player.slashCooldown -= dt;
+        if (player.slashCooldown <= 0 && player.slashBuffered && !player.iaiPending && player.dashTimer <= 0) {
+          triggerSlash();
+        }
+        if (player.slashHitPending) {
+          player.slashHitDelay -= dt;
+          if (player.slashHitDelay <= 0) {
+            player.slashHitPending = false;
+            resolvePlayerSlash(player.slashHitStep);
+          }
+        }
         if (player.comboReset > 0) player.comboReset -= dt;
         if (player.parryWindow > 0) player.parryWindow -= dt;
         if (player.dashCooldown > 0) player.dashCooldown -= dt;
@@ -2081,7 +2757,6 @@
         if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.combo = 0; }
         if (!player.parrying) player.posture = Math.min(player.maxPosture, player.posture + 18 * dt);
 
-        // Select exact Forward / Backward / Strafe / Sprint gait from local character projection
         if (player.dashTimer <= 0 && player.slashTimer <= 0) {
           if (player.parrying) {
             player.anim = 'parry';
@@ -2097,7 +2772,7 @@
                   playerRig.gaitPhase += dt * (player.speed * 1.65);
                 } else {
                   player.anim = 'walk_back';
-                  playerRig.gaitPhase -= dt * (player.speed * 1.55); // TRUE BACKWARD PHASE
+                  playerRig.gaitPhase -= dt * (player.speed * 1.55);
                 }
               } else {
                 player.anim = localRight < 0 ? 'strafe_l' : 'strafe_r';
@@ -2117,129 +2792,246 @@
         if (player.iaiPending && player.anim === 'iaijutsu' && player.animTime >= 0.408) {
           player.iaiPending = false;
           Sound.slash(4);
-          iaiActive = true; iaiLife = 0.48;
+          iaiActive = true; iaiLife = 0.56;
           iaiDir.set(Math.sin(player.yaw), 0, Math.cos(player.yaw));
-          iaiWave.position.set(player.x, 1.15, player.z);
-          // RingGeometry's arc center is local +X; under rotation.x=-PI/2, local +X maps to (cos(rz),0,-sin(rz))
+          iaiWave.position.set(player.x + iaiDir.x * 0.8, 1.15, player.z + iaiDir.z * 0.8);
           iaiWave.rotation.set(-Math.PI / 2, 0, player.yaw - Math.PI / 2);
-          iaiWave.scale.setScalar(0.8); iaiWave.visible = true;
+          iaiWave.scale.setScalar(0.85); iaiWave.visible = true;
+          iaiHitSet.clear();
           state.shake = 0.36;
-          for (let i = enemies.length - 1; i >= 0; i--) {
-            const e = enemies[i];
-            if (Math.hypot(e.x - player.x, e.z - player.z) < 11.5) {
-              e.staggerTimer = 3.0; damageEnemy(e, 80, false);
-            }
-          }
+          spawnShockwave(player.x + iaiDir.x * 1.1, player.z + iaiDir.z * 1.1, 0x38bdf8);
         }
 
         playerRig.root.position.set(player.x, 0, player.z);
-        playerRig.root.rotation.y = player.yaw; // Local +Z aligns directly with world travel yaw!
+        playerRig.root.rotation.y = player.yaw;
         applyPose(playerRig, player.anim, player.animTime, dt, player.speed, windTime);
 
-        // Enemies AI (same verified Forward/Backward/Strafe gaits)
-        if (enemies.length === 0) {
-          state.waveCooldown += dt;
-          if (state.waveCooldown > 1.4) { state.waveCooldown = 0; state.wave++; spawnWave(state.wave); updateHUD(); }
-        } else {
-          for (let i = enemies.length - 1; i >= 0; i--) {
-            const e = enemies[i];
-            const dx = player.x - e.x, dz = player.z - e.z, dist = Math.hypot(dx, dz) || 0.001;
+        // Enemies AI + Death Collapse Lifecycle
+        let aliveCount = 0;
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          if (e.dead) {
+            e.deathTimer -= dt;
+            e.animTime += dt;
+            e.rig.root.position.set(e.x, 0, e.z);
+            e.rig.root.rotation.y = e.yaw;
+            applyPose(e.rig, 'death', e.animTime, dt, 0, windTime);
+            e.barEl.classList.add('hidden-el');
+            if (e.deathTimer <= 0) {
+              e.rig.dispose();
+              e.barEl.remove();
+              enemies.splice(i, 1);
+            }
+            continue;
+          }
+
+          aliveCount++;
+          const dx = player.x - e.x, dz = player.z - e.z, dist = Math.hypot(dx, dz) || 0.001;
+          e.moveSpeed = 0;
+
+          if (e.hurtTimer > 0) {
+            e.hurtTimer -= dt;
+            e.anim = 'hurt';
+            if (e.hurtTimer <= 0) { e.state = 'recover'; e.stateTimer = 0.22; }
+          } else if (e.staggerTimer > 0) {
+            e.staggerTimer -= dt; e.anim = 'stagger';
             e.yaw = Math.atan2(dx, dz);
-            if (e.staggerTimer > 0) {
-              e.staggerTimer -= dt; e.anim = 'stagger';
-              e.rig.staggerRing.visible = true; e.rig.staggerRing.rotation.z += dt * 4.5;
-              if (e.staggerTimer <= 0) { e.posture = 0; e.rig.staggerRing.visible = false; }
-            } else {
-              e.rig.staggerRing.visible = false;
-              e.stateTimer -= dt;
-              if (e.state === 'approach') {
-                const want = e.role === 'boss' ? 3.2 : 2.3;
-                if (dist > want + 0.4) {
-                  const spd = e.role === 'boss' ? 3.4 : 4.0;
-                  e.x += (dx / dist) * spd * dt; e.z += (dz / dist) * spd * dt;
-                  e.anim = 'walk_fwd'; e.rig.gaitPhase += dt * spd * 1.55;
-                } else if (dist < want - 0.8) {
-                  const spd = 2.6;
-                  e.x -= (dx / dist) * spd * dt; e.z -= (dz / dist) * spd * dt;
-                  e.anim = 'walk_back'; e.rig.gaitPhase -= dt * spd * 1.6;
-                } else {
-                  e.x += (-dz / dist) * e.strafeDir * 1.9 * dt; e.z += (dx / dist) * e.strafeDir * 1.9 * dt;
-                  e.anim = e.strafeDir > 0 ? 'strafe_l' : 'strafe_r'; e.rig.gaitPhase += dt * 4.5;
-                  if (e.stateTimer <= 0) {
-                    e.state = 'windup'; e.unblockable = (e.role !== 'ashigaru' && Math.random() < 0.35);
-                    e.stateTimer = e.unblockable ? 0.85 : 0.65; e.hitDone = false; e.anim = 'windup_heavy'; e.animTime = 0;
-                  }
-                }
-                e.rig.bladeMat.emissive.setHex(0x000000);
-              } else if (e.state === 'windup') {
-                e.rig.bladeMat.emissive.setHex(e.unblockable ? 0xef4444 : 0xfbbf24);
-                e.rig.bladeMat.emissiveIntensity = 1.6;
-                if (e.stateTimer <= 0) { e.state = 'strike'; e.stateTimer = 0.25; e.anim = 'strike'; e.animTime = 0; if (e.role === 'boss' && e.unblockable) spawnShockwave(e.x, e.z, 0xef4444); }
-              } else if (e.state === 'strike') {
-                const hitRange = e.role === 'boss' ? 3.8 : 2.75;
-                if (!e.hitDone && dist < hitRange) {
-                  e.hitDone = true;
-                  if (player.invuln > 0) {}
-                  else if (!e.unblockable && player.parryWindow > 0) {
+            e.rig.staggerRing.visible = true; e.rig.staggerRing.rotation.z += dt * 4.5;
+            if (e.staggerTimer <= 0) { e.posture = 0; e.rig.staggerRing.visible = false; e.state = 'approach'; e.stateTimer = 0.45; }
+          } else {
+            e.rig.staggerRing.visible = false;
+            e.stateTimer -= dt;
+
+            if (e.state === 'approach') {
+              e.yaw = Math.atan2(dx, dz);
+              const want = e.role === 'boss' ? 3.2 : 2.35;
+              const triggerDist = e.role === 'boss' ? 6.2 : e.role === 'oni' ? 4.4 : 3.8;
+              if (dist > want + 0.5) {
+                const spd = e.role === 'boss' ? 3.8 : e.role === 'oni' ? 3.6 : 4.2;
+                e.x += (dx / dist) * spd * dt; e.z += (dz / dist) * spd * dt;
+                e.anim = 'walk_fwd'; e.moveSpeed = spd; e.rig.gaitPhase += dt * spd * 1.55;
+              } else if (dist < want - 0.85) {
+                const spd = 2.5;
+                e.x -= (dx / dist) * spd * dt; e.z -= (dz / dist) * spd * dt;
+                e.anim = 'walk_back'; e.moveSpeed = spd; e.rig.gaitPhase -= dt * spd * 1.6;
+              } else {
+                e.x += (-dz / dist) * e.strafeDir * 1.9 * dt; e.z += (dx / dist) * e.strafeDir * 1.9 * dt;
+                e.anim = e.strafeDir > 0 ? 'strafe_l' : 'strafe_r'; e.moveSpeed = 1.9; e.rig.gaitPhase += dt * 4.5;
+              }
+              if (e.stateTimer <= 0 && dist <= triggerDist) {
+                pickEnemyAttack(e, dist);
+              }
+              e.rig.bladeMat.emissive.setHex(0x000000);
+            } else if (e.state === 'windup') {
+              e.yaw += shortestAngleDiff(e.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 8);
+              e.rig.bladeMat.emissive.setHex(e.unblockable ? 0xef4444 : 0xfbbf24);
+              e.rig.bladeMat.emissiveIntensity = 1.85;
+              if (e.stateTimer <= 0) {
+                e.state = 'strike';
+                e.stateTimer = e.strikeDuration;
+                e.animTime = 0;
+                e.hitDone = false;
+                if (e.attackType === 'heavy') e.anim = 'strike';
+                else if (e.attackType === 'quick') e.anim = 'enemy_slash';
+                else if (e.attackType === 'thrust') e.anim = 'enemy_thrust';
+                else if (e.attackType === 'sweep') e.anim = 'enemy_sweep';
+                else if (e.attackType === 'boss_slam') e.anim = 'boss_slam';
+                Sound.slash(e.role === 'boss' ? 4 : 2);
+              }
+            } else if (e.state === 'strike') {
+              // Step/lunge forward cleanly during strikes
+              if (e.attackType === 'boss_slam' && e.animTime < 0.66) {
+                const lspd = Math.min(7.5, Math.max(2.0, (dist - 1.6) * 2.2));
+                e.x += Math.sin(e.yaw) * lspd * dt; e.z += Math.cos(e.yaw) * lspd * dt;
+              } else if (e.attackType === 'thrust' && e.animTime < 0.22) {
+                e.x += Math.sin(e.yaw) * 6.5 * dt; e.z += Math.cos(e.yaw) * 6.5 * dt;
+              } else if ((e.attackType === 'quick' || e.attackType === 'heavy') && e.animTime < 0.14) {
+                e.x += Math.sin(e.yaw) * 2.8 * dt; e.z += Math.cos(e.yaw) * 2.8 * dt;
+              }
+
+              if (e.attackType === 'boss_slam' && e.animTime >= 0.66 && !e.hitDone) {
+                spawnShockwave(e.x, e.z, 0xf97316);
+                spawnSparks(e.x, 0.4, e.z, 0xfbbf24, 18);
+                state.shake = Math.max(state.shake, 0.38);
+              }
+
+              const hitRange = e.attackType === 'boss_slam' ? 4.4 : e.attackType === 'sweep' ? 4.0 : e.role === 'boss' ? 3.85 : e.attackType === 'thrust' ? 3.3 : 2.95;
+              if (!e.hitDone && e.animTime >= e.hitAt) {
+                e.hitDone = true;
+                if (dist < hitRange) {
+                  if (player.invuln > 0) {
+                    // Dodged cleanly!
+                  } else if (!e.unblockable && player.parryWindow > 0) {
                     Sound.deflect(true); Sound.heartbeat();
-                    state.deflects++; state.hitstop = 0.075; state.shake = 0.32;
+                    state.deflects++; state.hitstop = 0.08; state.shake = 0.34;
                     player.iai = Math.min(100, player.iai + 24);
-                    e.posture = e.maxPosture; e.staggerTimer = 3.2; e.state = 'recover';
+                    e.posture = e.maxPosture; e.staggerTimer = 3.2; e.comboLeft = 0; e.state = 'recover';
+                    e.rig.bladeMat.emissive.setHex(0x000000);
                     showCallout('DEFLECT!', '#7dd3fc');
-                    spawnSparks(player.x, 1.35, player.z, 0xfde047, 18);
+                    spawnSparks(player.x, 1.35, player.z, 0xfde047, 22);
+                    spawnShockwave(player.x, player.z, 0x7dd3fc);
                   } else if (!e.unblockable && player.parrying && player.posture >= 15) {
                     Sound.deflect(false); player.posture -= 22;
-                    spawnSparks(player.x, 1.3, player.z, 0x93c5fd, 8);
+                    spawnSparks(player.x, 1.3, player.z, 0x93c5fd, 10);
                   } else {
-                    player.hp -= (e.role === 'boss' ? 22 : e.role === 'oni' ? 15 : 10);
-                    state.shake = 0.32; Sound.hit(true); spawnSparks(player.x, 1.2, player.z, 0xef4444, 10);
+                    const dmg = e.attackType === 'boss_slam' ? 28 : e.attackType === 'sweep' ? 24 : e.role === 'boss' ? 20 : e.role === 'oni' ? (e.unblockable ? 22 : 15) : 10;
+                    player.hp -= dmg;
+                    playerRig.flashArmor(0xef4444, 0.16);
+                    pulseDamageVignette(0.92);
+                    spawnBloodBurst(player.x, 1.25, player.z, player.x - e.x, player.z - e.z, 18, 1.0, true);
+                    spawnDmgPop(player.x, 2.25, player.z, `-${dmg}`, '#f87171', 1.15);
+                    state.shake = Math.max(state.shake, 0.34); Sound.hit(true);
                     if (player.hp <= 0) { player.hp = 0; triggerDefeat(); }
                   }
                   updateHUD();
                 }
-                if (e.stateTimer <= 0) { e.state = 'recover'; e.stateTimer = 0.8; e.rig.bladeMat.emissive.setHex(0x000000); }
-              } else if (e.state === 'recover') {
-                e.anim = 'idle'; if (e.stateTimer <= 0) { e.state = 'approach'; e.stateTimer = 0.7 + Math.random() * 0.8; }
+              }
+
+              if (e.stateTimer <= 0) {
+                if (e.comboLeft > 0) {
+                  e.comboLeft--;
+                  e.hitDone = false; e.animTime = 0;
+                  if (e.role === 'oni' && e.comboLeft === 0) {
+                    e.attackType = 'sweep'; e.unblockable = true;
+                    e.state = 'windup'; e.stateTimer = 0.62; e.strikeDuration = 0.46; e.hitAt = 0.16;
+                    e.anim = 'windup_sweep';
+                    spawnDangerRing(e.x, e.z, 3.6, 0.62, 0xef4444);
+                  } else if (e.role === 'boss' && e.comboLeft === 0) {
+                    e.attackType = 'heavy'; e.unblockable = true;
+                    e.state = 'windup'; e.stateTimer = 0.56; e.strikeDuration = 0.38; e.hitAt = 0.14;
+                    e.anim = 'windup_heavy';
+                    spawnDangerRing(e.x, e.z, 3.9, 0.56, 0xef4444);
+                  } else {
+                    e.attackType = 'quick'; e.unblockable = false;
+                    e.state = 'windup'; e.stateTimer = 0.38; e.strikeDuration = 0.34; e.hitAt = 0.13;
+                    e.anim = 'windup_quick';
+                  }
+                } else {
+                  e.state = 'recover'; e.stateTimer = e.role === 'boss' ? 0.68 : 0.72;
+                  e.rig.bladeMat.emissive.setHex(0x000000);
+                }
+              }
+            } else if (e.state === 'recover') {
+              e.anim = 'idle';
+              if (e.stateTimer <= 0) {
+                e.state = 'approach';
+                e.stateTimer = e.role === 'boss' ? 0.45 + Math.random() * 0.45 : 0.6 + Math.random() * 0.65;
+                e.strafeDir = Math.random() < 0.5 ? 1 : -1;
               }
             }
-            const er = Math.hypot(e.x, e.z); if (er > ARENA_RADIUS - 0.9) { e.x = (e.x / er) * (ARENA_RADIUS - 0.9); e.z = (e.z / er) * (ARENA_RADIUS - 0.9); }
-            e.animTime += dt;
-            e.rig.root.position.set(e.x, 0, e.z);
-            e.rig.root.rotation.y = e.yaw; // Local +Z faces the player!
-            applyPose(e.rig, e.anim, e.animTime, dt, e.anim === 'idle' ? 0 : 3.5, windTime);
+          }
 
-            if (e.role !== 'boss') {
-              projVec.set(e.x, 2.75, e.z).project(camera);
-              if (projVec.z < 1) {
-                e.barEl.classList.remove('hidden-el');
-                e.barEl.style.left = `${(projVec.x * 0.5 + 0.5) * window.innerWidth}px`;
-                e.barEl.style.top = `${(-projVec.y * 0.5 + 0.5) * window.innerHeight}px`;
-                e.barEl.querySelector('.hp-fill').style.width = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
-                e.barEl.querySelector('.pos-fill').style.width = `${Math.min(100, (e.posture / e.maxPosture) * 100)}%`;
-                e.barEl.querySelector('.exec-kanji').classList.toggle('hidden-el', e.staggerTimer <= 0);
-              } else { e.barEl.classList.add('hidden-el'); }
-            }
+          const er = Math.hypot(e.x, e.z); if (er > ARENA_RADIUS - 0.9) { e.x = (e.x / er) * (ARENA_RADIUS - 0.9); e.z = (e.z / er) * (ARENA_RADIUS - 0.9); }
+          e.animTime += dt;
+          e.rig.root.position.set(e.x, 0, e.z);
+          e.rig.root.rotation.y = e.yaw;
+          applyPose(e.rig, e.anim, e.animTime, dt, e.moveSpeed, windTime);
+
+          // Floating HP / Posture + Peril (危) / Exec (殺) kanji
+          const showPeril = e.unblockable && (e.state === 'windup' || (e.state === 'strike' && !e.hitDone));
+          const showExec = e.staggerTimer > 0;
+          projVec.set(e.x, e.role === 'boss' ? 3.25 : 2.75, e.z).project(camera);
+          if (projVec.z < 1 && (e.role !== 'boss' || showPeril || showExec)) {
+            e.barEl.classList.remove('hidden-el');
+            e.barEl.style.left = `${(projVec.x * 0.5 + 0.5) * window.innerWidth}px`;
+            e.barEl.style.top = `${(-projVec.y * 0.5 + 0.5) * window.innerHeight}px`;
+            const pct = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
+            e.barEl.querySelector('.hp-fill').style.width = pct;
+            e.barEl.querySelector('.hp-ghost').style.width = pct;
+            e.barEl.querySelector('.pos-fill').style.width = `${Math.min(100, (e.posture / e.maxPosture) * 100)}%`;
+            e.barEl.querySelectorAll('.bar-track').forEach(tr => tr.classList.toggle('hidden-el', e.role === 'boss'));
+            e.barEl.querySelector('.exec-kanji').classList.toggle('hidden-el', !showExec);
+            e.barEl.querySelector('.peril-kanji').classList.toggle('hidden-el', !showPeril);
+          } else {
+            e.barEl.classList.add('hidden-el');
           }
         }
 
-        // FX update
-        for (const s of sparks) {
-          if (!s.active) continue;
-          s.life -= dt; s.vy -= 12 * dt;
-          s.mesh.position.x += s.vx * dt; s.mesh.position.y += s.vy * dt; s.mesh.position.z += s.vz * dt;
-          if (s.life <= 0) { s.active = false; s.mesh.visible = false; }
+        // Clean Wave Transition using alive enemy count
+        if (aliveCount === 0) {
+          if (!state.waveClearedShown) {
+            state.waveClearedShown = true;
+            const heal = 20;
+            player.hp = Math.min(player.maxHp, player.hp + heal);
+            showCallout(`WAVE ${state.wave} CLEAR  +${heal} HP`, '#6ee7b7');
+            Sound.deflect(true);
+            updateHUD();
+          }
+          state.waveCooldown += rawDt;
+          if (state.waveCooldown > 1.8) {
+            state.waveCooldown = 0;
+            state.waveClearedShown = false;
+            state.wave++;
+            spawnWave(state.wave);
+            updateHUD();
+          }
         }
-        for (const sw of shockwaves) {
-          if (!sw.active) continue;
-          sw.life -= dt; sw.scale += dt * 11; sw.mesh.scale.setScalar(sw.scale);
-          sw.mesh.material.opacity = Math.max(0, sw.life * 1.6);
-          if (sw.life <= 0) { sw.active = false; sw.mesh.visible = false; }
-        }
+
+        // Progressive Iaijutsu crescent wave hit check
         if (iaiActive) {
-          iaiLife -= dt; iaiWave.position.addScaledVector(iaiDir, dt * 22); iaiWave.scale.addScalar(dt * 3.8);
-          iaiWave.material.opacity = Math.max(0, iaiLife * 2.2);
-          if (iaiLife <= 0) { iaiActive = false; iaiWave.visible = false; }
+          iaiLife -= dt;
+          iaiWave.position.addScaledVector(iaiDir, dt * 22);
+          iaiWave.scale.addScalar(dt * 3.8);
+          iaiWave.material.opacity = Math.max(0, iaiLife * 2.1);
+          const waveRadius = 2.6 * iaiWave.scale.x;
+          for (let i = enemies.length - 1; i >= 0; i--) {
+            const e = enemies[i];
+            if (e.dead || iaiHitSet.has(e)) continue;
+            if (Math.hypot(e.x - iaiWave.position.x, e.z - iaiWave.position.z) < waveRadius) {
+              iaiHitSet.add(e);
+              e.staggerTimer = 3.0;
+              damageEnemy(e, 82, { isExec: false, heavy: true, dirX: iaiDir.x, dirZ: iaiDir.z });
+            }
+          }
+          if (iaiLife <= 0) { iaiActive = false; iaiWave.visible = false; iaiHitSet.clear(); }
         }
+
+        updateVfxPools(dt);
+
+        // Damage vignette fade + low-HP heartbeat pulse
+        if (vignetteFlash > 0) vignetteFlash = Math.max(0, vignetteFlash - rawDt * 2.1);
+        const lowHpPulse = (player.hp > 0 && player.hp <= 30) ? (0.22 + 0.14 * Math.sin(windTime * 7.5)) : 0;
+        vignetteEl.style.opacity = String(Math.min(1, Math.max(vignetteFlash, lowHpPulse)));
 
         // Smooth landscape trailing camera
         camera.position.x += (player.x * 0.78 - camera.position.x) * 0.08;
