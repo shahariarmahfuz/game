@@ -1,0 +1,2264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>KAGE: Shadow Samurai • 影</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700;800&display=swap');
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100dvw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #070612;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+      overscroll-behavior: none;
+      color: #f8fafc;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100dvw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    .font-display { font-family: 'Cinzel', Georgia, serif; }
+    .hidden-el { display: none !important; }
+
+    /* Safe-area landscape padding */
+    .safe-pad-top { top: max(0.6rem, env(safe-area-inset-top)); }
+    .safe-pad-left { left: max(0.75rem, env(safe-area-inset-left)); }
+    .safe-pad-right { right: max(0.75rem, env(safe-area-inset-right)); }
+    .safe-pad-bottom { bottom: max(0.65rem, env(safe-area-inset-bottom)); }
+
+    /* Portrait Lock Overlay — Dual CSS + JS enforced */
+    #portrait-lock {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 35%, #240c18 0%, #090713 70%, #040308 100%);
+      padding: 1.5rem;
+      text-align: center;
+    }
+    @media (orientation: portrait) {
+      #portrait-lock { display: flex !important; }
+    }
+    #portrait-lock.force-show { display: flex !important; }
+
+    @keyframes phoneRotate {
+      0%, 18% { transform: rotate(0deg); }
+      45%, 72% { transform: rotate(-90deg); }
+      92%, 100% { transform: rotate(0deg); }
+    }
+    .phone-anim { animation: phoneRotate 2.6s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+
+    /* Glassmorphic circular action buttons */
+    .ctrl-btn {
+      background: rgba(12, 13, 24, 0.56);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 9999px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #f1f5f9;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 0.08s ease, background 0.1s ease, border-color 0.1s ease, box-shadow 0.15s ease;
+      touch-action: none;
+      cursor: pointer;
+    }
+    .ctrl-btn.active, .ctrl-btn:active {
+      transform: scale(0.9);
+      background: rgba(220, 38, 38, 0.48);
+      border-color: rgba(248, 113, 113, 0.85);
+    }
+    .ctrl-btn-slash {
+      background: radial-gradient(circle at 30% 30%, rgba(239, 68, 68, 0.46), rgba(15, 16, 28, 0.68));
+      border-color: rgba(248, 113, 113, 0.6);
+    }
+    .ctrl-btn-parry.active {
+      background: rgba(56, 189, 248, 0.46);
+      border-color: rgba(125, 211, 252, 0.92);
+    }
+    .ctrl-btn-iai.ready {
+      background: radial-gradient(circle at 50% 40%, rgba(56, 189, 248, 0.78), rgba(30, 58, 138, 0.85));
+      border-color: #bae6fd;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.8), inset 0 0 12px rgba(255, 255, 255, 0.35);
+      animation: pulseGlow 1.15s ease-in-out infinite;
+    }
+    .ctrl-btn-exec {
+      background: radial-gradient(circle at 50% 40%, rgba(239, 68, 68, 0.92), rgba(127, 29, 29, 0.95));
+      border-color: #fecaca;
+      box-shadow: 0 0 26px rgba(239, 68, 68, 0.95), inset 0 0 14px rgba(255, 255, 255, 0.4);
+      animation: pulseGlow 0.7s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    .util-pill {
+      height: 2rem;
+      padding: 0 0.6rem;
+      border-radius: 9999px;
+      background: rgba(10, 12, 22, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .util-pill:hover { background: rgba(30, 41, 59, 0.85); color: #fff; }
+    .util-pill.active {
+      background: rgba(225, 29, 72, 0.75);
+      border-color: rgba(253, 164, 175, 0.85);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(225, 29, 72, 0.45);
+    }
+
+    .lab-chip {
+      padding: 0.36rem 0.5rem;
+      border-radius: 0.55rem;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      text-align: center;
+    }
+    .lab-chip:hover { background: rgba(51, 65, 85, 0.85); color: #fff; }
+    .lab-chip.active {
+      background: linear-gradient(135deg, #b91c1c, #e11d48);
+      border-color: #fda4af;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(225, 29, 72, 0.5);
+    }
+
+    .callout-pop {
+      animation: calloutAnim 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes calloutAnim {
+      0% { opacity: 0; transform: translate(-50%, -35%) scale(0.75); }
+      18% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+      68% { opacity: 1; transform: translate(-50%, -54%) scale(1.0); }
+      100% { opacity: 0; transform: translate(-50%, -68%) scale(0.95); }
+    }
+  </style>
+
+  <!-- Stable Three.js r170 ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Portrait Orientation Lock Overlay -->
+  <div id="portrait-lock">
+    <div class="max-w-xs w-full flex flex-col items-center">
+      <div class="text-rose-500 font-display text-3xl font-black tracking-widest mb-1">影</div>
+      <div class="w-16 h-28 rounded-2xl border-2 border-rose-400/80 bg-slate-950/70 flex flex-col items-center justify-between py-2.5 px-1.5 shadow-[0_0_28px_rgba(225,29,72,0.35)] my-5 phone-anim">
+        <div class="w-5 h-1 rounded-full bg-slate-600"></div>
+        <div class="text-rose-400 font-display text-xs font-bold">KAGE</div>
+        <div class="w-3.5 h-3.5 rounded-full border border-slate-500"></div>
+      </div>
+      <h2 class="font-display text-xl font-black tracking-[0.2em] text-white">ROTATE TO LANDSCAPE</h2>
+      <p class="mt-2 text-xs text-slate-300 leading-relaxed">
+        Rotate your device sideways to play.<br/>
+        <span class="text-rose-300 font-semibold">ল্যান্ডস্কেপ মোডে ঘোরান</span>
+      </p>
+      <button id="btn-enter-landscape" class="mt-5 px-6 py-2.5 rounded-full bg-gradient-to-r from-red-700 to-rose-600 text-white font-display text-xs font-bold tracking-[0.18em] border border-rose-300/40 shadow-[0_8px_22px_rgba(220,38,38,0.5)] active:scale-95 transition cursor-pointer">
+        ENTER LANDSCAPE
+      </button>
+    </div>
+  </div>
+
+  <!-- World-space enemy mini-bars & execution kanji -->
+  <div id="enemy-bars" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- Center Callout Flash -->
+  <div id="callout" class="fixed left-1/2 top-[22%] pointer-events-none z-30 font-display font-black tracking-[0.2em] text-2xl sm:text-4xl text-center drop-shadow-[0_4px_16px_rgba(0,0,0,0.92)] opacity-0"></div>
+
+  <!-- Slim Top Utility Bar (always accessible in Play & Anim Lab) -->
+  <div id="top-utils" class="fixed safe-pad-top safe-pad-right z-30 flex items-center gap-1.5 hidden-el">
+    <button id="btn-lock" class="util-pill" title="Lock-On (Q / Tab)">LOCK</button>
+    <button id="btn-gfx" class="util-pill" title="Toggle Graphics">HIGH</button>
+    <button id="btn-mute" class="util-pill !px-2" aria-label="Mute" title="Audio">
+      <svg id="icon-sound-on" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>
+      <svg id="icon-sound-off" class="w-3.5 h-3.5 hidden-el text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>
+    </button>
+    <button id="btn-lab-toggle" class="util-pill !border-rose-400/40 !text-rose-200">ANIM LAB</button>
+    <button id="btn-fullscreen" class="util-pill !px-2" aria-label="Fullscreen" title="Fullscreen">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+    </button>
+    <button id="btn-pause" class="util-pill !px-2" aria-label="Pause" title="Pause (P)">
+      <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+    </button>
+  </div>
+
+  <!-- Landscape Combat HUD -->
+  <div id="hud" class="fixed inset-0 pointer-events-none z-20 hidden-el">
+    <!-- Top Left: Compact Vitality / Posture / Spirit -->
+    <div class="absolute safe-pad-top safe-pad-left w-48 sm:w-56">
+      <div class="bg-slate-950/62 backdrop-blur-md rounded-xl px-2.5 py-1.5 border border-white/10 shadow-lg">
+        <div class="flex justify-between items-center text-[9px] font-bold tracking-wider text-slate-300">
+          <span>VITALITY</span>
+          <span id="hp-text">100/100</span>
+        </div>
+        <div class="w-full h-2 bg-slate-900/90 rounded-full overflow-hidden border border-white/5 mt-0.5">
+          <div id="hp-bar" class="h-full bg-gradient-to-r from-red-700 via-red-500 to-rose-400 rounded-full transition-all duration-100" style="width:100%"></div>
+        </div>
+        <div class="flex items-center gap-2 mt-1">
+          <div class="flex-1">
+            <div class="w-full h-1.5 bg-slate-900/90 rounded-full overflow-hidden">
+              <div id="posture-bar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 rounded-full transition-all duration-100" style="width:100%"></div>
+            </div>
+          </div>
+          <div class="flex-1">
+            <div class="w-full h-1.5 bg-slate-900/90 rounded-full overflow-hidden">
+              <div id="iai-bar" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 rounded-full transition-all duration-100" style="width:40%"></div>
+            </div>
+          </div>
+          <span id="wave-badge" class="text-[9px] font-bold text-rose-300 tracking-wider">W1</span>
+        </div>
+      </div>
+      <div class="mt-1 flex items-center gap-2 px-1 text-[10px] font-bold drop-shadow">
+        <span class="text-white"><span id="score-text">0</span> PTS</span>
+        <span class="text-sky-300">P:<span id="parry-text">0</span></span>
+        <span id="combo-wrap" class="text-amber-300 hidden-el"><span id="combo-text">0</span> HIT</span>
+        <span id="gait-indicator" class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-950/60 border border-white/10 text-emerald-300">IDLE</span>
+      </div>
+    </div>
+
+    <!-- Top Center: Boss Bar -->
+    <div id="boss-hud" class="absolute safe-pad-top left-1/2 -translate-x-1/2 w-[36vw] max-w-md hidden-el">
+      <div class="bg-slate-950/78 backdrop-blur-md rounded-xl px-3 py-1.5 border border-amber-500/45 shadow-[0_0_20px_rgba(239,68,68,0.28)]">
+        <div class="flex justify-between items-center text-[9px] sm:text-[10px] font-bold tracking-[0.16em]">
+          <span class="font-display text-amber-300">KURODA • SHOGUN</span>
+          <span class="text-rose-400">黒田将軍</span>
+        </div>
+        <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden mt-0.5">
+          <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-red-800 via-red-500 to-amber-400 rounded-full transition-all duration-100" style="width:100%"></div>
+        </div>
+        <div class="w-full h-1 bg-slate-900 rounded-full overflow-hidden mt-0.5">
+          <div id="boss-posture-bar" class="h-full bg-amber-300 rounded-full transition-all duration-100" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Left: Floating Virtual Thumbstick -->
+    <div id="joystick-zone" class="fixed left-0 bottom-0 w-[44vw] h-[58vh] pointer-events-auto touch-none">
+      <div id="joystick-base" class="absolute w-28 h-28 rounded-full border border-white/25 bg-slate-950/38 backdrop-blur-sm hidden-el -translate-x-1/2 -translate-y-1/2 pointer-events-none">
+        <div id="joystick-knob" class="absolute left-1/2 top-1/2 w-12 h-12 rounded-full bg-gradient-to-br from-rose-400/80 to-red-700/80 border border-white/45 -translate-x-1/2 -translate-y-1/2 shadow-lg"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Ergonomic Curved Action Cluster -->
+    <div class="fixed safe-pad-right safe-pad-bottom pointer-events-auto touch-none flex flex-col items-end gap-2">
+      <div class="flex items-center gap-2 mr-1">
+        <button id="btn-exec" class="ctrl-btn ctrl-btn-exec w-13 h-13 hidden-el" style="width:3.4rem;height:3.4rem;">
+          <span class="font-display text-base font-black text-white leading-none">殺</span>
+          <span class="text-[8px] font-bold tracking-wider text-rose-100">EXEC</span>
+        </button>
+        <button id="btn-iai" class="ctrl-btn ctrl-btn-iai opacity-60" style="width:3.5rem;height:3.5rem;">
+          <span class="font-display text-[11px] font-bold tracking-wider">IAI</span>
+          <span id="iai-pct" class="text-[8px] text-sky-200">40%</span>
+        </button>
+      </div>
+      <div class="flex items-end gap-2.5">
+        <button id="btn-dash" class="ctrl-btn mb-1" style="width:3.3rem;height:3.3rem;">
+          <span class="text-[9px] font-bold tracking-wider">DASH</span>
+        </button>
+        <button id="btn-parry" class="ctrl-btn ctrl-btn-parry mb-2" style="width:4.1rem;height:4.1rem;">
+          <span class="text-[10px] font-bold tracking-wider text-sky-200">PARRY</span>
+        </button>
+        <button id="btn-slash" class="ctrl-btn ctrl-btn-slash" style="width:4.9rem;height:4.9rem;">
+          <span class="font-display text-sm font-black tracking-widest text-rose-100">SLASH</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANIM LAB — Slim Landscape Right-Side Drawer (leaves left 70% wide open for 3D orbit) -->
+  <div id="anim-lab" class="fixed safe-pad-top safe-pad-right safe-pad-bottom z-30 w-[260px] sm:w-[290px] bg-slate-950/82 backdrop-blur-xl border border-white/15 rounded-2xl p-3 shadow-2xl flex flex-col justify-between overflow-y-auto hidden-el" style="top: 3.1rem;">
+    <div>
+      <div class="flex items-center justify-between mb-1">
+        <div>
+          <div class="font-display text-xs font-bold tracking-[0.18em] text-rose-300">ANIMATION LAB</div>
+          <div class="text-[9px] text-slate-400">Drag canvas to orbit • Verify gait & grid</div>
+        </div>
+        <button id="lab-close" class="lab-chip !px-2 text-rose-300">✕</button>
+      </div>
+
+      <div class="flex items-center gap-1.5 my-2">
+        <button id="lab-slowmo" class="lab-chip flex-1">1.0x</button>
+        <button id="lab-playpause" class="lab-chip active flex-1">PLAYING</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5" id="lab-buttons">
+        <button class="lab-chip active" data-anim="idle">IDLE</button>
+        <button class="lab-chip" data-anim="walk_fwd">WALK FWD</button>
+        <button class="lab-chip" data-anim="walk_back">WALK BACK</button>
+        <button class="lab-chip" data-anim="run">SPRINT RUN</button>
+        <button class="lab-chip" data-anim="strafe_l">STRAFE L</button>
+        <button class="lab-chip" data-anim="strafe_r">STRAFE R</button>
+        <button class="lab-chip" data-anim="combo">4-HIT COMBO</button>
+        <button class="lab-chip" data-anim="parry">PARRY</button>
+        <button class="lab-chip" data-anim="iaijutsu">IAIJUTSU</button>
+        <button class="lab-chip" data-anim="dash">DASH</button>
+        <button class="lab-chip" data-anim="execute">EXECUTION</button>
+        <button class="lab-chip" data-anim="boss_slam">BOSS SLAM</button>
+        <button class="lab-chip col-span-2" data-anim="death">COLLAPSE</button>
+      </div>
+    </div>
+
+    <div class="mt-2.5 pt-2 border-t border-white/10 text-[9px] text-slate-300 space-y-0.5 leading-snug">
+      <div><span class="text-emerald-400 font-bold">+Z Front:</span> Face, toes & chest plates</div>
+      <div><span class="text-rose-400 font-bold">-Z Back:</span> Scarf, ponytail & backplate</div>
+      <div><span class="text-sky-400 font-bold">Grid:</span> Scrolls at ground speed to verify zero foot-sliding</div>
+    </div>
+  </div>
+
+  <!-- Landscape-First Title Screen (Left Split: Title & CTAs, Right: Live 3D Courtyard) -->
+  <div id="screen-title" class="fixed inset-0 z-40 flex items-center bg-gradient-to-r from-slate-950/88 via-slate-950/42 to-transparent px-6 sm:px-12">
+    <div class="max-w-sm w-full flex flex-col items-start text-left">
+      <div class="flex items-center gap-3">
+        <span class="text-rose-500 font-display text-4xl sm:text-5xl drop-shadow-[0_0_22px_rgba(239,68,68,0.75)]">影</span>
+        <div>
+          <h1 class="font-display text-4xl sm:text-6xl font-black tracking-[0.22em] text-white leading-none drop-shadow-[0_6px_22px_rgba(0,0,0,0.85)]">KAGE</h1>
+          <p class="mt-1 text-[10px] sm:text-xs tracking-[0.3em] text-rose-200/90 font-semibold uppercase">Shadow Samurai • 影</p>
+        </div>
+      </div>
+
+      <div class="mt-5 flex items-center gap-3 w-full max-w-xs">
+        <button id="btn-play" class="flex-1 py-3 rounded-full bg-gradient-to-r from-red-700 via-red-600 to-rose-600 hover:from-red-600 hover:to-rose-500 text-white font-display font-bold text-sm sm:text-base tracking-[0.22em] shadow-[0_10px_28px_rgba(220,38,38,0.55)] border border-rose-300/35 active:scale-95 transition cursor-pointer">
+          PLAY
+        </button>
+        <button id="btn-title-lab" class="px-5 py-3 rounded-full bg-slate-950/75 hover:bg-slate-800/85 backdrop-blur-md text-rose-200 font-display font-bold text-xs tracking-[0.18em] border border-rose-400/40 active:scale-95 transition cursor-pointer">
+          ANIM LAB
+        </button>
+      </div>
+
+      <div class="mt-4 bg-slate-950/60 backdrop-blur-md border border-white/10 rounded-xl px-4 py-2 flex gap-4 text-[10px]">
+        <div><span class="text-slate-400">BEST W</span><span id="title-best-wave" class="font-bold text-rose-300 ml-1">0</span></div>
+        <div><span class="text-slate-400">SLAIN </span><span id="title-best-kills" class="font-bold text-white">0</span></div>
+        <div><span class="text-slate-400">PARRY </span><span id="title-best-parries" class="font-bold text-sky-300">0</span></div>
+      </div>
+
+      <p class="mt-3 text-[9px] sm:text-[10px] text-slate-300/75 tracking-wide hidden sm:block">
+        WASD Move • Q/Tab Lock-On • J/L-Click Slash • K/R-Click Parry • Space/Shift Dash • L/E Iaijutsu • F Exec
+      </p>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="screen-pause" class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/68 backdrop-blur-sm hidden-el">
+    <div class="bg-slate-900/92 border border-white/15 rounded-2xl p-6 max-w-xs w-full text-center shadow-2xl">
+      <h2 class="font-display text-2xl font-bold tracking-[0.2em] text-white mb-5">PAUSED</h2>
+      <div class="flex flex-col gap-2.5">
+        <button id="btn-resume" class="w-full py-2.5 rounded-full bg-gradient-to-r from-red-700 to-rose-600 font-display font-bold tracking-[0.2em] text-sm text-white border border-rose-300/30 active:scale-95 transition cursor-pointer">RESUME</button>
+        <button id="btn-restart-pause" class="w-full py-2 rounded-full bg-slate-800/80 border border-white/15 font-semibold tracking-widest text-xs text-slate-200 hover:bg-slate-700/80 transition cursor-pointer">RESTART</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Defeat Overlay -->
+  <div id="screen-defeat" class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/76 backdrop-blur-md hidden-el">
+    <div class="bg-slate-900/92 border border-red-500/30 rounded-2xl p-6 max-w-sm w-full text-center shadow-[0_0_50px_rgba(220,38,38,0.28)]">
+      <div class="text-rose-500 font-display text-2xl mb-0.5">敗北</div>
+      <h2 class="font-display text-2xl font-black tracking-[0.22em] text-white mb-4">FALLEN</h2>
+      <div class="grid grid-cols-4 gap-2 text-center mb-5">
+        <div class="bg-slate-950/75 rounded-lg p-2 border border-white/5">
+          <div class="text-[8px] text-slate-400">WAVE</div>
+          <div id="stat-wave" class="text-lg font-bold text-rose-300">1</div>
+        </div>
+        <div class="bg-slate-950/75 rounded-lg p-2 border border-white/5">
+          <div class="text-[8px] text-slate-400">SLAIN</div>
+          <div id="stat-kills" class="text-lg font-bold text-white">0</div>
+        </div>
+        <div class="bg-slate-950/75 rounded-lg p-2 border border-white/5">
+          <div class="text-[8px] text-slate-400">PARRY</div>
+          <div id="stat-deflects" class="text-lg font-bold text-sky-300">0</div>
+        </div>
+        <div class="bg-slate-950/75 rounded-lg p-2 border border-white/5">
+          <div class="text-[8px] text-slate-400">COMBO</div>
+          <div id="stat-combo" class="text-lg font-bold text-amber-300">0</div>
+        </div>
+      </div>
+      <button id="btn-retry" class="w-full py-3 rounded-full bg-gradient-to-r from-red-700 via-red-600 to-rose-600 text-white font-display font-bold text-sm tracking-[0.22em] shadow-[0_8px_24px_rgba(220,38,38,0.45)] border border-rose-300/35 active:scale-95 transition cursor-pointer">
+        PLAY AGAIN
+      </button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // =========================================================================
+    // 1. WEB AUDIO FOLEY ENGINE
+    // =========================================================================
+    const Sound = {
+      ctx: null, muted: false, noiseBuf: null, windGain: null,
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+          const len = this.ctx.sampleRate * 1.2;
+          this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const d = this.noiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+          this.startWind();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      },
+      startWind() {
+        if (!this.ctx || !this.noiseBuf || this.windGain) return;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf; src.loop = true;
+        const f = this.ctx.createBiquadFilter();
+        f.type = 'bandpass'; f.frequency.value = 340; f.Q.value = 0.8;
+        this.windGain = this.ctx.createGain();
+        this.windGain.gain.value = this.muted ? 0 : 0.022;
+        src.connect(f).connect(this.windGain).connect(this.ctx.destination);
+        src.start();
+      },
+      setMuted(m) {
+        this.muted = m;
+        if (this.windGain && this.ctx) this.windGain.gain.setTargetAtTime(m ? 0 : 0.022, this.ctx.currentTime, 0.15);
+        document.getElementById('icon-sound-on').classList.toggle('hidden-el', m);
+        document.getElementById('icon-sound-off').classList.toggle('hidden-el', !m);
+      },
+      slash(combo = 1) {
+        if (this.muted || !this.ctx || !this.noiseBuf) return;
+        const t = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass';
+        const base = 950 + combo * 220;
+        f.frequency.setValueAtTime(base * 2.0, t);
+        f.frequency.exponentialRampToValueAtTime(base * 0.34, t + 0.14);
+        f.Q.value = 1.5;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.28, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        src.connect(f).connect(g).connect(this.ctx.destination);
+        src.start(t); src.stop(t + 0.18);
+      },
+      unsheathe() {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        [1850, 2790, 4120].forEach((freq, i) => {
+          const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(freq, t);
+          o.frequency.exponentialRampToValueAtTime(freq * 1.18, t + 0.28);
+          g.gain.setValueAtTime(0.065 / (i + 1), t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+          o.connect(g).connect(this.ctx.destination);
+          o.start(t); o.stop(t + 0.34);
+        });
+      },
+      hit(heavy = false) {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(heavy ? 140 : 195, t);
+        o.frequency.exponentialRampToValueAtTime(38, t + (heavy ? 0.22 : 0.11));
+        g.gain.setValueAtTime(heavy ? 0.42 : 0.26, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + (heavy ? 0.24 : 0.13));
+        o.connect(g).connect(this.ctx.destination);
+        o.start(t); o.stop(t + 0.25);
+      },
+      deflect(perfect = true) {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        const freqs = perfect ? [980, 1620, 2480, 3420] : [680, 1080];
+        freqs.forEach((freq, i) => {
+          const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+          o.type = i % 2 === 0 ? 'square' : 'sine';
+          o.frequency.setValueAtTime(freq, t);
+          o.frequency.exponentialRampToValueAtTime(freq * 0.9, t + (perfect ? 0.4 : 0.16));
+          g.gain.setValueAtTime((perfect ? 0.13 : 0.08) / (i + 1), t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + (perfect ? 0.44 : 0.18));
+          o.connect(g).connect(this.ctx.destination);
+          o.start(t); o.stop(t + 0.46);
+        });
+      },
+      taiko() {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(118, t);
+        o.frequency.exponentialRampToValueAtTime(42, t + 0.72);
+        g.gain.setValueAtTime(0.5, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.88);
+        o.connect(g).connect(this.ctx.destination);
+        o.start(t); o.stop(t + 0.9);
+      },
+      heartbeat() {
+        if (this.muted || !this.ctx) return;
+        [0, 0.22].forEach((offset, idx) => {
+          const t = this.ctx.currentTime + offset;
+          const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(idx ? 58 : 72, t);
+          o.frequency.exponentialRampToValueAtTime(32, t + 0.14);
+          g.gain.setValueAtTime(idx ? 0.16 : 0.25, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          o.connect(g).connect(this.ctx.destination);
+          o.start(t); o.stop(t + 0.18);
+        });
+      }
+    };
+
+    // =========================================================================
+    // 2. RENDERER, SCENE, LIGHTING
+    // =========================================================================
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.24;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    let highQuality = true;
+    const ARENA_RADIUS = 17.5;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0816);
+    scene.fog = new THREE.FogExp2(0x160f28, 0.02);
+
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 180);
+
+    const hemiLight = new THREE.HemisphereLight(0x7c8db8, 0x301b28, 0.96);
+    scene.add(hemiLight);
+
+    const moonLight = new THREE.DirectionalLight(0xffd7c9, 2.35);
+    moonLight.position.set(-14, 24, -20);
+    moonLight.castShadow = true;
+    moonLight.shadow.mapSize.set(1024, 1024);
+    moonLight.shadow.camera.near = 4;
+    moonLight.shadow.camera.far = 65;
+    const shC = 19;
+    moonLight.shadow.camera.left = -shC; moonLight.shadow.camera.right = shC;
+    moonLight.shadow.camera.top = shC; moonLight.shadow.camera.bottom = -shC;
+    moonLight.shadow.bias = -0.0005;
+    scene.add(moonLight);
+
+    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.9);
+    rimLight.position.set(15, 9, 16);
+    scene.add(rimLight);
+
+    const lanternLightA = new THREE.PointLight(0xff9e44, 14, 22, 1.7);
+    lanternLightA.position.set(-8.5, 3.2, -8.5); scene.add(lanternLightA);
+    const lanternLightB = new THREE.PointLight(0xff9e44, 14, 22, 1.7);
+    lanternLightB.position.set(8.5, 3.2, 8.5); scene.add(lanternLightB);
+
+    function applyQuality() {
+      const dpr = Math.min(window.devicePixelRatio || 1, highQuality ? 1.75 : 1.0);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      renderer.shadowMap.enabled = highQuality;
+      moonLight.castShadow = highQuality;
+      lanternLightA.visible = highQuality;
+      lanternLightB.visible = highQuality;
+      document.getElementById('btn-gfx').textContent = highQuality ? 'HIGH' : 'LOW';
+    }
+
+    // =========================================================================
+    // 3. PROCEDURAL PBR TEXTURES
+    // =========================================================================
+    function createFlagstoneTextures() {
+      const size = 512;
+      const diffC = document.createElement('canvas'); diffC.width = diffC.height = size;
+      const ctx = diffC.getContext('2d');
+      const roughC = document.createElement('canvas'); roughC.width = roughC.height = size;
+      const rCtx = roughC.getContext('2d');
+      const bumpC = document.createElement('canvas'); bumpC.width = bumpC.height = size;
+      const bCtx = bumpC.getContext('2d');
+
+      ctx.fillStyle = '#151722'; ctx.fillRect(0, 0, size, size);
+      rCtx.fillStyle = '#e0e0e0'; rCtx.fillRect(0, 0, size, size);
+      bCtx.fillStyle = '#202020'; bCtx.fillRect(0, 0, size, size);
+
+      const rows = 8, cols = 8, tw = size / cols, th = size / rows;
+      for (let r = 0; r < rows; r++) {
+        const off = (r % 2) * (tw * 0.5);
+        for (let c = -1; c <= cols; c++) {
+          const x = c * tw + off + 3, y = r * th + 3, w = tw - 6, h = th - 6;
+          const v = 50 + Math.floor(Math.random() * 26);
+          ctx.fillStyle = `rgb(${v},${v + 2},${v + 12})`;
+          ctx.beginPath(); ctx.roundRect(x, y, w, h, 4); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.09)'; ctx.lineWidth = 2; ctx.stroke();
+          if (Math.random() < 0.32) {
+            ctx.fillStyle = 'rgba(38,68,46,0.38)';
+            ctx.fillRect(x, y + h - 5, w * (0.4 + Math.random() * 0.5), 5);
+          }
+          const rv = 100 + Math.floor(Math.random() * 95);
+          rCtx.fillStyle = `rgb(${rv},${rv},${rv})`; rCtx.fillRect(x, y, w, h);
+          const bv = 175 + Math.floor(Math.random() * 55);
+          bCtx.fillStyle = `rgb(${bv},${bv},${bv})`; bCtx.fillRect(x, y, w, h);
+        }
+      }
+      const makeTex = (c, isColor) => {
+        const t = new THREE.CanvasTexture(c);
+        if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(5, 5);
+        t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        return t;
+      };
+      return { diff: makeTex(diffC, true), rough: makeTex(roughC, false), bump: makeTex(bumpC, false) };
+    }
+
+    function createArmorLacingTexture(baseHex, laceHex) {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 128, 128);
+      for (let y = 0; y < 128; y += 22) {
+        ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, y, 128, 4);
+        ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(0, y + 4, 128, 2);
+        ctx.fillStyle = laceHex;
+        for (let x = 6; x < 128; x += 20) ctx.fillRect(x, y + 6, 8, 12);
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      return t;
+    }
+
+    function createSkyTexture() {
+      const c = document.createElement('canvas'); c.width = c.height = 512;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 512);
+      g.addColorStop(0, '#060510');
+      g.addColorStop(0.36, '#15102b');
+      g.addColorStop(0.54, '#3d152e');
+      g.addColorStop(0.68, '#6f1d2f');
+      g.addColorStop(1, '#100a18');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 180; i++) {
+        ctx.fillStyle = `rgba(255,245,235,${0.25 + Math.random() * 0.65})`;
+        ctx.fillRect(Math.random() * 512, Math.random() * 240, 1.5, 1.5);
+      }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+
+    function createShadowDisc() {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 10, 64, 64, 58);
+      g.addColorStop(0, 'rgba(0,0,0,0.68)');
+      g.addColorStop(0.6, 'rgba(0,0,0,0.28)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+    const contactShadowMat = new THREE.MeshBasicMaterial({ map: createShadowDisc(), transparent: true, depthWrite: false });
+    const contactShadowGeo = new THREE.PlaneGeometry(2.0, 2.0);
+
+    // =========================================================================
+    // 4. ENVIRONMENT (Courtyard, Torii, Lanterns, Sakura, Bamboo, Anim Lab Grid)
+    // =========================================================================
+    scene.add(new THREE.Mesh(
+      new THREE.SphereGeometry(100, 24, 16),
+      new THREE.MeshBasicMaterial({ map: createSkyTexture(), side: THREE.BackSide, fog: false })
+    ));
+
+    const moonMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(9.5, 28, 28),
+      new THREE.MeshBasicMaterial({ color: 0xffd2c2, fog: false })
+    );
+    moonMesh.position.set(-26, 24, -60); scene.add(moonMesh);
+    const moonHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(13.2, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.16, fog: false, side: THREE.BackSide })
+    );
+    moonHalo.position.copy(moonMesh.position); scene.add(moonHalo);
+
+    const floorTex = createFlagstoneTextures();
+    const floor = new THREE.Mesh(
+      new THREE.CylinderGeometry(ARENA_RADIUS + 1.5, ARENA_RADIUS + 2.4, 0.8, 48),
+      new THREE.MeshStandardMaterial({ map: floorTex.diff, roughnessMap: floorTex.rough, bumpMap: floorTex.bump, bumpScale: 0.04, roughness: 0.62, metalness: 0.14 })
+    );
+    floor.position.y = -0.4; floor.receiveShadow = true; scene.add(floor);
+
+    const innerRing = new THREE.Mesh(
+      new THREE.RingGeometry(ARENA_RADIUS - 0.35, ARENA_RADIUS, 64),
+      new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.5, metalness: 0.25, side: THREE.DoubleSide })
+    );
+    innerRing.rotation.x = -Math.PI / 2; innerRing.position.y = 0.02; scene.add(innerRing);
+
+    const outerGround = new THREE.Mesh(
+      new THREE.CircleGeometry(95, 32),
+      new THREE.MeshStandardMaterial({ color: 0x0e0c18, roughness: 0.96 })
+    );
+    outerGround.rotation.x = -Math.PI / 2; outerGround.position.y = -0.42; scene.add(outerGround);
+
+    // Moving directional reference grid for Anim Lab (proves zero foot-sliding)
+    const labGridTex = (() => {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)'; ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)'; ctx.lineWidth = 2;
+      ctx.strokeRect(0, 0, 128, 128);
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.55)';
+      ctx.beginPath(); ctx.moveTo(64, 18); ctx.lineTo(78, 44); ctx.lineTo(50, 44); ctx.closePath(); ctx.fill();
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(8, 8);
+      return t;
+    })();
+    const labGridMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(8.5, 8.5),
+      new THREE.MeshBasicMaterial({ map: labGridTex, transparent: true, opacity: 0.9, depthWrite: false })
+    );
+    labGridMesh.rotation.x = -Math.PI / 2;
+    labGridMesh.position.y = 0.015;
+    labGridMesh.visible = false;
+    scene.add(labGridMesh);
+
+    const vermilionMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.42, metalness: 0.12 });
+    const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x1e1820, roughness: 0.65 });
+    function buildTorii(angle) {
+      const g = new THREE.Group();
+      const pGeo = new THREE.CylinderGeometry(0.32, 0.42, 7.2, 12);
+      const pL = new THREE.Mesh(pGeo, vermilionMat); pL.position.set(-2.9, 3.6, 0); pL.castShadow = true;
+      const pR = new THREE.Mesh(pGeo, vermilionMat); pR.position.set(2.9, 3.6, 0); pR.castShadow = true;
+      const kasagi = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.48, 0.85), darkWoodMat); kasagi.position.set(0, 7.35, 0);
+      const shimaki = new THREE.Mesh(new THREE.BoxGeometry(8.1, 0.42, 0.68), vermilionMat); shimaki.position.set(0, 6.95, 0);
+      const nuki = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.34, 0.42), vermilionMat); nuki.position.set(0, 5.45, 0);
+      g.add(pL, pR, kasagi, shimaki, nuki);
+      const r = ARENA_RADIUS + 1.2;
+      g.position.set(Math.sin(angle) * r, 0, Math.cos(angle) * r);
+      g.rotation.y = angle + Math.PI;
+      scene.add(g);
+    }
+    buildTorii(0); buildTorii(Math.PI);
+
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x525262, roughness: 0.88 });
+    const emberMat = new THREE.MeshBasicMaterial({ color: 0xffb347 });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+      const g = new THREE.Group();
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 0.4, 8), stoneMat); b.position.y = 0.2;
+      const s = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 1.5, 8), stoneMat); s.position.y = 1.15;
+      const bx = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.6, 0.66), emberMat); bx.position.y = 2.2;
+      const rf = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.55, 4), stoneMat); rf.position.y = 2.75; rf.rotation.y = Math.PI / 4;
+      g.add(b, s, bx, rf);
+      g.position.set(Math.sin(a) * (ARENA_RADIUS + 0.2), 0, Math.cos(a) * (ARENA_RADIUS + 0.2));
+      scene.add(g);
+    }
+
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x2b1d22, roughness: 0.9 });
+    const blossomMat = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.7, emissive: 0x4a1530, emissiveIntensity: 0.25 });
+    [[-16, -15, 1.15], [17, -14, 1.05], [-18, 13, 0.95], [16, 15, 1.1]].forEach(([x, z, s]) => {
+      const g = new THREE.Group();
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.38, 4.5, 8), trunkMat); t.position.y = 2.2; t.rotation.z = 0.12; g.add(t);
+      [[0, 4.8, 0, 2.2], [-1.3, 4.4, 0.6, 1.6], [1.4, 4.6, -0.5, 1.7]].forEach(([px, py, pz, pr]) => {
+        const m = new THREE.Mesh(new THREE.DodecahedronGeometry(pr, 1), blossomMat);
+        m.position.set(px, py, pz); m.scale.set(1.2, 0.7, 1.1); g.add(m);
+      });
+      g.scale.setScalar(s); g.position.set(x, 0, z); scene.add(g);
+    });
+
+    const dummy = new THREE.Object3D();
+    const bambooMesh = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.11, 0.15, 12, 7),
+      new THREE.MeshStandardMaterial({ color: 0x1c3a2c, roughness: 0.55 }),
+      54
+    );
+    for (let i = 0; i < 54; i++) {
+      const a = Math.random() * Math.PI * 2, r = ARENA_RADIUS + 4.5 + Math.random() * 14;
+      dummy.position.set(Math.sin(a) * r, 5.5, Math.cos(a) * r);
+      dummy.rotation.set((Math.random() - 0.5) * 0.08, Math.random() * Math.PI, (Math.random() - 0.5) * 0.08);
+      dummy.scale.set(1, 0.8 + Math.random() * 0.6, 1);
+      dummy.updateMatrix(); bambooMesh.setMatrixAt(i, dummy.matrix);
+    }
+    bambooMesh.instanceMatrix.needsUpdate = true; scene.add(bambooMesh);
+
+    const MAX_PETALS = 150;
+    const petalMesh = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(0.22, 0.14),
+      new THREE.MeshBasicMaterial({ color: 0xfbcfe8, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }),
+      MAX_PETALS
+    );
+    const petalData = Array.from({ length: MAX_PETALS }, () => ({
+      x: (Math.random() - 0.5) * 42, y: Math.random() * 15, z: (Math.random() - 0.5) * 42,
+      vx: 0.5 + Math.random() * 0.6, vy: -0.75 - Math.random() * 0.55,
+      rot: Math.random() * Math.PI * 2, vr: 1.4 + Math.random() * 2.0
+    }));
+    scene.add(petalMesh);
+
+    // =========================================================================
+    // 5. WORLD-SPACE BLADE RIBBON TRAIL (Age-based, Arc-interpolated, Gradient)
+    // =========================================================================
+    const _trailDir = new THREE.Vector3();
+
+    class BladeTrail {
+      constructor(maxSamples = 48, color = 0xbae6fd) {
+        this.maxSamples = maxSamples;
+        this.maxAge = 0.16;
+        this.fadeTime = 0.14;
+        this.samples = []; // newest at index 0: { base, tip, age }
+        this.color = new THREE.Color(color);
+        this.white = new THREE.Color(0xffffff);
+        this.tmpColor = new THREE.Color();
+        this.wasActive = false;
+        this.opacity = 0;
+
+        const geo = new THREE.BufferGeometry();
+        this.positions = new Float32Array(maxSamples * 2 * 3);
+        this.colors = new Float32Array(maxSamples * 2 * 3);
+        const indices = [];
+        for (let i = 0; i < maxSamples - 1; i++) {
+          const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+          indices.push(a, b, c, b, d, c);
+        }
+        geo.setAttribute('position', new THREE.BufferAttribute(this.positions, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(this.colors, 3));
+        geo.setIndex(indices);
+        geo.setDrawRange(0, 0);
+
+        this.mat = new THREE.MeshBasicMaterial({
+          vertexColors: true,
+          transparent: true,
+          opacity: 1,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+        this.mesh = new THREE.Mesh(geo, this.mat);
+        this.mesh.frustumCulled = false;
+        this.mesh.visible = false;
+        scene.add(this.mesh);
+      }
+
+      clear() {
+        this.samples.length = 0;
+        this.wasActive = false;
+        this.opacity = 0;
+        this.mesh.visible = false;
+        this.mesh.geometry.setDrawRange(0, 0);
+      }
+
+      pushSample(baseW, tipW) {
+        if (this.samples.length > 0) {
+          const prev = this.samples[0];
+          const tipDist = prev.tip.distanceTo(tipW);
+          const baseDist = prev.base.distanceTo(baseW);
+          // Clear if blade warped/teleported so light never stretches across the arena
+          if (tipDist > 4.2) {
+            this.samples.length = 0;
+          } else if (tipDist < 0.015 && baseDist < 0.015) {
+            prev.age = 0;
+            return;
+          } else {
+            // Subdivide wide swings along a circular arc to prevent jagged chords
+            const steps = Math.min(5, Math.floor(tipDist / 0.22));
+            if (steps > 1) {
+              const bladeLen = (prev.base.distanceTo(prev.tip) + baseW.distanceTo(tipW)) * 0.5;
+              for (let s = 1; s < steps; s++) {
+                const f = s / steps;
+                const ib = new THREE.Vector3().lerpVectors(prev.base, baseW, f);
+                const it = new THREE.Vector3().lerpVectors(prev.tip, tipW, f);
+                _trailDir.subVectors(it, ib);
+                if (_trailDir.lengthSq() > 1e-6) {
+                  _trailDir.normalize().multiplyScalar(bladeLen);
+                  it.copy(ib).add(_trailDir);
+                }
+                this.samples.unshift({ base: ib, tip: it, age: prev.age * (1 - f) });
+              }
+            }
+          }
+        }
+        this.samples.unshift({ base: baseW.clone(), tip: tipW.clone(), age: 0 });
+        if (this.samples.length > this.maxSamples) {
+          this.samples.length = this.maxSamples;
+        }
+      }
+
+      update(baseW, tipW, active, colorHex = null, dt = 0.016) {
+        if (colorHex !== null) this.color.setHex(colorHex);
+        // Freeze trail while paused (e.g. Anim Lab PAUSED)
+        if (dt <= 0) return;
+
+        for (let i = this.samples.length - 1; i >= 0; i--) {
+          this.samples[i].age += dt;
+          if (this.samples[i].age > this.maxAge) this.samples.splice(i, 1);
+        }
+
+        if (active) {
+          // Wipe stale history when a new swing begins (avoids origin/old-pose streaks)
+          if (!this.wasActive) this.samples.length = 0;
+          this.pushSample(baseW, tipW);
+          this.opacity = 1;
+        } else {
+          // Stop appending idle/running positions; fade completed arc cleanly in place
+          this.opacity = Math.max(0, this.opacity - dt / this.fadeTime);
+          if (this.opacity <= 0.01) {
+            this.clear();
+            return;
+          }
+        }
+        this.wasActive = active;
+
+        const count = this.samples.length;
+        if (count < 2) {
+          this.mesh.visible = false;
+          this.mesh.geometry.setDrawRange(0, 0);
+          return;
+        }
+
+        this.mesh.visible = true;
+        const pos = this.positions;
+        const col = this.colors;
+
+        for (let i = 0; i < count; i++) {
+          const s = this.samples[i];
+          const life = Math.max(0, 1 - s.age / this.maxAge);
+          const tFade = life * life * this.opacity;
+          const idx = i * 6;
+
+          pos[idx] = s.base.x; pos[idx + 1] = s.base.y; pos[idx + 2] = s.base.z;
+          pos[idx + 3] = s.tip.x; pos[idx + 4] = s.tip.y; pos[idx + 5] = s.tip.z;
+
+          this.tmpColor.copy(this.color).multiplyScalar(tFade * 0.18);
+          col[idx] = this.tmpColor.r; col[idx + 1] = this.tmpColor.g; col[idx + 2] = this.tmpColor.b;
+
+          this.tmpColor.copy(this.color).lerp(this.white, Math.pow(life, 3) * 0.65).multiplyScalar(tFade * 0.95);
+          col[idx + 3] = this.tmpColor.r; col[idx + 4] = this.tmpColor.g; col[idx + 5] = this.tmpColor.b;
+        }
+
+        const geo = this.mesh.geometry;
+        geo.attributes.position.needsUpdate = true;
+        geo.attributes.color.needsUpdate = true;
+        geo.setDrawRange(0, (count - 1) * 6);
+      }
+    }
+
+    // =========================================================================
+    // 6. HIERARCHICAL SKELETAL RIG — EXACT ANATOMICAL COORDINATE CONTRACT
+    //    +Y = UP (soles at y = 0, hips at y = 0.96, head top ~ y = 1.78)
+    //    +Z = CHARACTER FRONT (visor, eyes, chest dou, obi knot, toes -> +Z)
+    //    -Z = CHARACTER BACK  (scarf, ponytail, backplate -> -Z)
+    //    +X = CHARACTER LEFT, -X = CHARACTER RIGHT
+    // =========================================================================
+    const _vA = new THREE.Vector3();
+    const _vB = new THREE.Vector3();
+    const _euler = new THREE.Euler(0, 0, 0, 'YXZ');
+    const _quat = new THREE.Quaternion();
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const shortestAngleDiff = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+
+    class SamuraiRig {
+      constructor(role = 'player') {
+        this.role = role;
+        this.scale = role === 'boss' ? 1.26 : role === 'oni' ? 1.08 : 1.0;
+
+        this.root = new THREE.Group();
+        this.root.scale.setScalar(this.scale);
+
+        const shadow = new THREE.Mesh(contactShadowGeo, contactShadowMat);
+        shadow.rotation.x = -Math.PI / 2;
+        shadow.position.y = 0.02;
+        this.root.add(shadow);
+
+        const mkBone = (name, x, y, z, parent) => {
+          const b = new THREE.Bone();
+          b.name = name; b.position.set(x, y, z);
+          if (parent) parent.add(b);
+          return b;
+        };
+
+        this.hips = mkBone('hips', 0, 0.96, 0, this.root);
+        this.spine = mkBone('spine', 0, 0.14, 0, this.hips);
+        this.chest = mkBone('chest', 0, 0.28, 0, this.spine);
+        this.neck = mkBone('neck', 0, 0.26, 0, this.chest);
+        this.head = mkBone('head', 0, 0.14, 0, this.neck);
+
+        // Ponytail & 4-bone scarf trail toward -Z (BACK)
+        this.ponytail1 = mkBone('ponytail_1', 0, 0.05, -0.15, this.head);
+        this.ponytail2 = mkBone('ponytail_2', 0, -0.18, -0.07, this.ponytail1);
+
+        this.scarf = [
+          mkBone('scarf_1', 0, 0.02, -0.13, this.neck),
+          mkBone('scarf_2', 0, -0.22, -0.06, null),
+          mkBone('scarf_3', 0, -0.23, -0.05, null),
+          mkBone('scarf_4', 0, -0.21, -0.04, null)
+        ];
+        this.scarf[0].add(this.scarf[1]);
+        this.scarf[1].add(this.scarf[2]);
+        this.scarf[2].add(this.scarf[3]);
+
+        // Arms: LEFT is +X, RIGHT is -X
+        this.clavicleL = mkBone('clavicleL', 0.13, 0.18, 0, this.chest);
+        this.upperArmL = mkBone('upperArmL', 0.14, -0.02, 0, this.clavicleL);
+        this.forearmL = mkBone('forearmL', 0, -0.31, 0, this.upperArmL);
+        this.handL = mkBone('handL', 0, -0.26, 0, this.forearmL);
+
+        this.clavicleR = mkBone('clavicleR', -0.13, 0.18, 0, this.chest);
+        this.upperArmR = mkBone('upperArmR', -0.14, -0.02, 0, this.clavicleR);
+        this.forearmR = mkBone('forearmR', 0, -0.31, 0, this.upperArmR);
+        this.handR = mkBone('handR', 0, -0.26, 0, this.forearmR);
+        this.weaponSocket = mkBone('weaponSocket', 0, -0.04, 0.04, this.handR);
+
+        // Legs: LEFT is +X, RIGHT is -X
+        this.thighL = mkBone('thighL', 0.13, -0.05, 0, this.hips);
+        this.shinL = mkBone('shinL', 0, -0.43, 0, this.thighL);
+        this.footL = mkBone('footL', 0, -0.42, 0, this.shinL);
+
+        this.thighR = mkBone('thighR', -0.13, -0.05, 0, this.hips);
+        this.shinR = mkBone('shinR', 0, -0.43, 0, this.thighR);
+        this.footR = mkBone('footR', 0, -0.42, 0, this.shinR);
+
+        // Kusazuri tassets & Left-hip (+X) Saya scabbard socket
+        this.tassetF = mkBone('tassetF', 0, -0.02, 0.17, this.hips);
+        this.tassetB = mkBone('tassetB', 0, -0.02, -0.17, this.hips);
+        this.tassetL = mkBone('tassetL', 0.19, -0.02, 0, this.hips);
+        this.tassetR = mkBone('tassetR', -0.19, -0.02, 0, this.hips);
+        this.sayaSocket = mkBone('sayaSocket', 0.25, -0.04, 0.06, this.hips);
+
+        this.bones = [
+          this.hips, this.spine, this.chest, this.neck, this.head,
+          this.ponytail1, this.ponytail2, ...this.scarf,
+          this.clavicleL, this.upperArmL, this.forearmL, this.handL,
+          this.clavicleR, this.upperArmR, this.forearmR, this.handR, this.weaponSocket,
+          this.thighL, this.shinL, this.footL,
+          this.thighR, this.shinR, this.footR,
+          this.tassetF, this.tassetB, this.tassetL, this.tassetR, this.sayaSocket
+        ];
+        this.skeleton = new THREE.Skeleton(this.bones);
+
+        const armorBase = role === 'boss' ? '#14121c' : role === 'oni' ? '#2c0d16' : role === 'ashigaru' ? '#282d38' : '#181a26';
+        const laceCol = role === 'boss' ? '#eab308' : role === 'oni' ? '#dc2626' : role === 'ashigaru' ? '#9ca3af' : '#dc2626';
+        const trimHex = role === 'boss' ? 0xf59e0b : role === 'oni' ? 0xdc2626 : role === 'ashigaru' ? 0x9ca3af : 0xef4444;
+        const scarfHex = role === 'boss' ? 0x991b1b : role === 'oni' ? 0x7f1d1d : role === 'ashigaru' ? 0x475569 : 0xe11d48;
+
+        this.armorMat = new THREE.MeshStandardMaterial({ map: createArmorLacingTexture(armorBase, laceCol), roughness: 0.34, metalness: 0.58 });
+        this.robeMat = new THREE.MeshStandardMaterial({ color: role === 'boss' ? 0x1c141d : 0x161822, roughness: 0.78, metalness: 0.08 });
+        this.trimMat = new THREE.MeshStandardMaterial({ color: trimHex, roughness: 0.28, metalness: 0.85 });
+        this.scarfMat = new THREE.MeshStandardMaterial({ color: scarfHex, roughness: 0.65, side: THREE.DoubleSide });
+        this.bladeMat = new THREE.MeshStandardMaterial({ color: role === 'boss' ? 0xfef3c7 : 0xf1f5f9, metalness: 0.96, roughness: 0.12, emissive: 0x000000, emissiveIntensity: 0 });
+
+        this.bladeLen = role === 'boss' ? 1.95 : role === 'oni' ? 1.45 : 1.32;
+        this.buildGeometry(role);
+
+        // Exact alignment with blade mesh (starts at tsuba z=0.05, y=0.01, extends bladeLen)
+        this.bladeBase = new THREE.Object3D(); this.bladeBase.position.set(0, 0.01, 0.05);
+        this.bladeTip = new THREE.Object3D(); this.bladeTip.position.set(0, 0.01, this.bladeLen + 0.05);
+        this.weaponGroup.add(this.bladeBase, this.bladeTip);
+
+        const trailColor = role === 'player' ? 0xbae6fd : role === 'boss' ? 0xfbbf24 : 0xf87171;
+        this.defaultTrailColor = trailColor;
+        this.trail = new BladeTrail(48, trailColor);
+
+        this.staggerRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.45, 0.04, 8, 24),
+          new THREE.MeshBasicMaterial({ color: 0xfde047 })
+        );
+        this.staggerRing.rotation.x = Math.PI / 2;
+        this.staggerRing.position.y = 2.45;
+        this.staggerRing.visible = false;
+        this.root.add(this.staggerRing);
+
+        this.scarfPhase = Math.random() * 10;
+        this.sheathed = false;
+        this.gaitPhase = 0;
+        scene.add(this.root);
+      }
+
+      buildGeometry(role) {
+        const addBox = (w, h, d, mat, parent, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+          m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+          m.castShadow = true; parent.add(m); return m;
+        };
+
+        // Torso & Chest Dou (front face +Z)
+        addBox(0.36, 0.18, 0.24, this.robeMat, this.hips, 0, 0.02, 0);
+        addBox(0.38, 0.28, 0.25, this.armorMat, this.spine, 0, 0.12, 0);
+        const chestPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.34, 12), this.armorMat);
+        chestPlate.scale.set(1.05, 1, 0.72); chestPlate.position.set(0, 0.1, 0); chestPlate.castShadow = true;
+        this.chest.add(chestPlate);
+        // Chest crest plate (+Z FRONT)
+        addBox(0.18, 0.16, 0.04, this.trimMat, this.chest, 0, 0.14, 0.16);
+        // Obi sash & knot (+Z FRONT)
+        addBox(0.4, 0.1, 0.27, this.scarfMat, this.hips, 0, 0.08, 0);
+        addBox(0.12, 0.1, 0.06, this.scarfMat, this.hips, 0, 0.08, 0.15);
+
+        // Kusazuri flared skirt plates
+        addBox(0.34, 0.36, 0.045, this.armorMat, this.tassetF, 0, -0.18, 0, -0.14);
+        addBox(0.34, 0.36, 0.045, this.armorMat, this.tassetB, 0, -0.18, 0, 0.14);
+        addBox(0.045, 0.35, 0.28, this.armorMat, this.tassetL, 0.02, -0.17, 0, 0, 0, 0.16);
+        addBox(0.045, 0.35, 0.28, this.armorMat, this.tassetR, -0.02, -0.17, 0, 0, 0, -0.16);
+
+        // Sode layered shoulder guards (L = +X, R = -X)
+        addBox(0.24, 0.23, 0.26, this.armorMat, this.upperArmL, 0.08, -0.02, 0, 0, 0, -0.22);
+        addBox(0.26, 0.05, 0.28, this.trimMat, this.upperArmL, 0.09, 0.08, 0, 0, 0, -0.22);
+        addBox(0.24, 0.23, 0.26, this.armorMat, this.upperArmR, -0.08, -0.02, 0, 0, 0, 0.22);
+        addBox(0.26, 0.05, 0.28, this.trimMat, this.upperArmR, -0.09, 0.08, 0, 0, 0, 0.22);
+
+        // Sleeves & Kote bracers
+        const armGeo = new THREE.CylinderGeometry(0.075, 0.065, 0.3, 8);
+        const uL = new THREE.Mesh(armGeo, this.robeMat); uL.position.y = -0.15; uL.castShadow = true; this.upperArmL.add(uL);
+        const uR = new THREE.Mesh(armGeo, this.robeMat); uR.position.y = -0.15; uR.castShadow = true; this.upperArmR.add(uR);
+        const fL = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.26, 8), this.armorMat); fL.position.y = -0.13; this.forearmL.add(fL);
+        const fR = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.26, 8), this.armorMat); fR.position.y = -0.13; this.forearmR.add(fR);
+        addBox(0.09, 0.1, 0.09, this.armorMat, this.handL);
+        addBox(0.09, 0.1, 0.09, this.armorMat, this.handR);
+
+        // Hakama trousers, Suneate shin guards, Waraji sandals (TOES point toward +Z FRONT)
+        const thighGeo = new THREE.CylinderGeometry(0.115, 0.13, 0.44, 10);
+        const tL = new THREE.Mesh(thighGeo, this.robeMat); tL.position.y = -0.21; tL.castShadow = true; this.thighL.add(tL);
+        const tR = new THREE.Mesh(thighGeo, this.robeMat); tR.position.y = -0.21; tR.castShadow = true; this.thighR.add(tR);
+        const shinGeo = new THREE.CylinderGeometry(0.085, 0.065, 0.42, 10);
+        const sL = new THREE.Mesh(shinGeo, this.armorMat); sL.position.y = -0.21; sL.castShadow = true; this.shinL.add(sL);
+        const sR = new THREE.Mesh(shinGeo, this.armorMat); sR.position.y = -0.21; sR.castShadow = true; this.shinR.add(sR);
+        // Toes extend toward +Z
+        addBox(0.11, 0.075, 0.24, this.armorMat, this.footL, 0, -0.02, 0.075);
+        addBox(0.11, 0.075, 0.24, this.armorMat, this.footR, 0, -0.02, 0.075);
+
+        // Head, Menpo mask, Eyeslit glint facing +Z FRONT
+        const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 14), this.robeMat);
+        headMesh.position.y = 0.08; headMesh.castShadow = true; this.head.add(headMesh);
+        const eyeMat = new THREE.MeshBasicMaterial({ color: role === 'boss' ? 0xfbbf24 : role === 'oni' ? 0xef4444 : role === 'player' ? 0x38bdf8 : 0xe2e8f0 });
+        addBox(0.05, 0.022, 0.03, eyeMat, this.head, 0.05, 0.09, 0.145);
+        addBox(0.05, 0.022, 0.03, eyeMat, this.head, -0.05, 0.09, 0.145);
+
+        // Helmet facing +Z FRONT
+        if (role === 'ashigaru') {
+          const kasa = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.2, 18), new THREE.MeshStandardMaterial({ color: 0xb6925c, roughness: 0.8 }));
+          kasa.position.y = 0.22; kasa.castShadow = true; this.head.add(kasa);
+        } else {
+          const kabuto = new THREE.Mesh(new THREE.SphereGeometry(0.185, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), this.armorMat);
+          kabuto.position.y = 0.1; kabuto.castShadow = true; this.head.add(kabuto);
+          // Visor brim on +Z front
+          addBox(0.28, 0.03, 0.12, this.trimMat, this.head, 0, 0.135, 0.145, 0.18);
+          // Shikoro neck guard wrapping -Z back
+          const shikoro = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.27, 0.14, 14, 1, true, Math.PI * 0.55, Math.PI * 0.9), this.armorMat);
+          shikoro.position.y = 0.02; this.head.add(shikoro);
+          // Golden maedate crescent on +Z front
+          const crest = new THREE.Mesh(new THREE.TorusGeometry(role === 'boss' ? 0.22 : 0.15, 0.024, 8, 18, Math.PI), this.trimMat);
+          crest.position.set(0, 0.26, 0.135); crest.rotation.z = Math.PI; crest.rotation.x = -0.15;
+          this.head.add(crest);
+        }
+
+        // Ponytail & Flowing 4-bone Scarf on -Z BACK
+        addBox(0.07, 0.22, 0.07, this.robeMat, this.ponytail1, 0, -0.1, -0.02);
+        addBox(0.05, 0.2, 0.05, this.robeMat, this.ponytail2, 0, -0.09, -0.02);
+        const wScarf = role === 'boss' ? 0.44 : 0.2;
+        this.scarf.forEach((b, i) => {
+          const seg = addBox(wScarf * (1 - i * 0.08), 0.25, 0.025, this.scarfMat, b, 0, -0.11, 0);
+          seg.castShadow = false;
+        });
+
+        // Saya scabbard attached to left hip (+X), pointing back (-Z)
+        const sayaLen = role === 'boss' ? 1.55 : 1.1;
+        const saya = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.075, sayaLen), this.robeMat);
+        saya.position.set(0, 0, -sayaLen * 0.35);
+        this.sayaSocket.add(saya);
+
+        // Katana / Odachi Weapon Group (blade extends toward +Z)
+        this.weaponGroup = new THREE.Group();
+        const bladeLen = this.bladeLen;
+        const tsuka = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.38, 8), this.scarfMat);
+        tsuka.rotation.x = Math.PI / 2; tsuka.position.z = -0.14;
+        const tsuba = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.022, 12), this.trimMat);
+        tsuba.rotation.x = Math.PI / 2; tsuba.position.z = 0.04;
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.058, bladeLen), this.bladeMat);
+        blade.position.set(0, 0.01, bladeLen * 0.5 + 0.05);
+        this.weaponGroup.add(tsuka, tsuba, blade);
+        this.weaponSocket.add(this.weaponGroup);
+      }
+
+      setSheathed(isSheathed) {
+        if (this.sheathed === isSheathed) return;
+        this.sheathed = isSheathed;
+        if (this.trail) this.trail.clear();
+        if (isSheathed) {
+          this.sayaSocket.add(this.weaponGroup);
+          this.weaponGroup.position.set(0, 0, -0.18);
+          this.weaponGroup.rotation.set(0, Math.PI, 0);
+        } else {
+          this.weaponSocket.add(this.weaponGroup);
+          this.weaponGroup.position.set(0, 0, 0);
+          this.weaponGroup.rotation.set(0, 0, 0);
+        }
+      }
+
+      setBoneRot(bone, rx, ry, rz, lerpFactor) {
+        _euler.set(rx, ry, rz);
+        _quat.setFromEuler(_euler);
+        bone.quaternion.slerp(_quat, lerpFactor);
+      }
+
+      updateSecondaryPhysics(dt, speed, windTime) {
+        if (dt <= 0) return;
+        // Positive rotation.x on downward-hanging -Z scarf swings it further BACKWARD (-Z)
+        const w = Math.sin(windTime * 2.6 + this.scarfPhase) * 0.14;
+        const lift = 0.22 + Math.min(0.75, speed * 0.09);
+        this.scarf.forEach((b, i) => {
+          const flutter = Math.sin(windTime * (4.4 + speed * 0.45) - i * 0.85 + this.scarfPhase) * (0.12 + speed * 0.015);
+          b.rotation.x += ((lift + flutter) - b.rotation.x) * Math.min(1, dt * 10);
+          b.rotation.y += (w - b.rotation.y) * Math.min(1, dt * 8);
+        });
+        this.ponytail1.rotation.x += ((0.28 + speed * 0.07 + w) - this.ponytail1.rotation.x) * Math.min(1, dt * 12);
+        this.ponytail2.rotation.x += ((0.2 + Math.sin(windTime * 5) * 0.08) - this.ponytail2.rotation.x) * Math.min(1, dt * 10);
+      }
+
+      updateTrail(active, colorHex, dt) {
+        this.root.updateMatrixWorld(true);
+        this.bladeBase.getWorldPosition(_vA);
+        this.bladeTip.getWorldPosition(_vB);
+        this.trail.update(_vA, _vB, active, colorHex !== null ? colorHex : this.defaultTrailColor, dt);
+      }
+
+      dispose() {
+        scene.remove(this.root);
+        scene.remove(this.trail.mesh);
+      }
+    }
+
+    // =========================================================================
+    // 7. MATHEMATICALLY VERIFIED GAIT & COMBAT ANIMATION CONTROLLER
+    // =========================================================================
+    function applyPose(rig, animName, t, dt, speed = 0, windTime = 0) {
+      const isAttack = animName === 'slash1' || animName === 'slash2' || animName === 'slash3' || animName === 'slash4' || animName === 'iaijutsu' || animName === 'strike';
+      const k = dt <= 0 ? 0 : Math.min(1, dt * (isAttack ? 24 : 15));
+      const breath = Math.sin(windTime * 2.1) * 0.025;
+      let trailActive = false;
+      let trailColor = null;
+
+      // Baseline neutral stance
+      let hipX = 0, hipY = 0.94, hipZ = 0;
+      let hipRx = 0, hipRy = 0, hipRz = 0;
+      let spRx = 0.06, spRy = 0;
+      let chRx = breath, chRy = 0;
+      let hdRx = -0.02, hdRy = 0;
+
+      // Arms (upperArm.rx < 0 = FORWARD +Z, forearm.rx <= 0 = bend elbow FORWARD +Z)
+      let uARx = -0.25, uARy = 0.15, uARz = -0.16, fARx = -0.52;
+      let uALx = -0.22, uALy = -0.15, uALz = 0.16, fALx = -0.62;
+
+      // Legs (thigh.rx < 0 = FORWARD +Z, shin.rx >= 0 = bend knee BACKWARD -Z)
+      let thLx = -0.14, thLz = 0, shLx = 0.24, ftLx = -0.08;
+      let thRx = 0.12, thRz = 0, shRx = 0.22, ftRx = -0.08;
+      let tasFlare = 0.18;
+      rig.setSheathed(false);
+
+      if (animName === 'idle') {
+        hipY = 0.92 + breath * 0.2;
+        chRy = 0.18;
+        uARx = -0.42; uARy = 0.22; uARz = -0.22; fARx = -0.48;
+        uALx = -0.52; uALy = -0.35; uALz = 0.2; fALx = -0.78;
+        thLx = -0.18; shLx = 0.28; ftLx = -0.1;
+        thRx = 0.16; shRx = 0.24; ftRx = -0.12;
+      } else if (animName === 'walk_fwd' || animName === 'run' || animName === 'walk_back') {
+        const isSprint = animName === 'run';
+        const isBack = animName === 'walk_back';
+
+        const p = rig.gaitPhase;
+        const tL = p;
+        const tR = p + Math.PI;
+
+        const strideAmp = isSprint ? 0.84 : isBack ? 0.40 : 0.56;
+        const crouchBias = isSprint ? 0.12 : isBack ? 0.10 : 0.06;
+        const baseKnee = isSprint ? 0.18 : isBack ? 0.18 : 0.12;
+        const swingKneeBend = isSprint ? 1.15 : isBack ? 0.58 : 0.72;
+        const bobAmp = isSprint ? 0.055 : 0.032;
+        const crouchDrop = isSprint ? 0.08 : isBack ? 0.06 : 0.03;
+
+        // VERIFIED THIGH: -sin(t) -> MAX FORWARD (+Z) at t = PI/2, MAX BACK (-Z) at t = 3PI/2
+        thLx = -Math.sin(tL) * strideAmp - crouchBias;
+        thRx = -Math.sin(tR) * strideAmp - crouchBias;
+
+        // VERIFIED SHIN: ALWAYS >= 0 (bends knee BACKWARD toward -Z only)
+        const kneeLiftL = Math.max(0, Math.cos(tL));
+        const kneeLiftR = Math.max(0, Math.cos(tR));
+        shLx = baseKnee + kneeLiftL * swingKneeBend;
+        shRx = baseKnee + kneeLiftR * swingKneeBend;
+
+        // VERIFIED FOOT: heel strike tilts toes UP (<0), push-off points toes DOWN (>0)
+        ftLx = clamp(-0.20 * Math.max(0, Math.sin(tL)) + 0.34 * Math.max(0, -Math.sin(tL)) - (thLx + shLx) * 0.22, -0.55, 0.55);
+        ftRx = clamp(-0.20 * Math.max(0, Math.sin(tR)) + 0.34 * Math.max(0, -Math.sin(tR)) - (thRx + shRx) * 0.22, -0.55, 0.55);
+
+        // Hips bob highest at passing (p=0,PI), lowest at stride split (p=PI/2,3PI/2)
+        hipY = 0.94 - crouchDrop + Math.cos(2 * p) * bobAmp;
+        // True counter-rotation
+        hipRy = -Math.sin(p) * (isBack ? 0.09 : 0.14);
+        chRy = Math.sin(p) * (isBack ? 0.12 : 0.18);
+
+        // Torso forward lean toward +Z (NEVER leans backward!)
+        spRx = isSprint ? 0.34 : isBack ? 0.08 : 0.16;
+        hdRx = -spRx * 0.55;
+
+        if (isBack) {
+          // Katana held defensively across front chest guard while stepping back
+          uARx = -0.95; uARy = -0.35; uARz = -0.2; fARx = -0.9;
+          uALx = -0.82; uALy = 0.35; uALz = 0.18; fALx = -0.95;
+        } else if (isSprint) {
+          // Katana angled safely to right-rear side, left arm swings opposite leg
+          uARx = 0.38; uARy = -0.28; uARz = -0.35; fARx = -0.32;
+          uALx = -Math.sin(tR) * 0.58 - 0.15; fALx = -0.78;
+        } else {
+          // Natural walk arm swing opposite legs
+          uARx = -Math.sin(tL) * 0.25 - 0.18; fARx = -0.45;
+          uALx = -Math.sin(tR) * 0.42 - 0.1; fALx = -0.58;
+        }
+        tasFlare = isSprint ? 0.42 : 0.28;
+      } else if (animName === 'strafe_l' || animName === 'strafe_r') {
+        const dir = animName === 'strafe_l' ? 1 : -1;
+        const p = rig.gaitPhase;
+        const s = Math.sin(p);
+        hipY = 0.86 + Math.abs(Math.cos(p)) * 0.04;
+        hipX = s * 0.07 * dir;
+        hipRz = 0.05 * dir;
+        spRx = 0.18;
+        thLx = -0.28; thLz = 0.14 + Math.max(0, s) * 0.24; shLx = 0.42; ftLx = -0.14;
+        thRx = -0.28; thRz = -0.14 - Math.max(0, -s) * 0.24; shRx = 0.42; ftRx = -0.14;
+        uARx = -0.88; uARy = -0.25; fARx = -0.85;
+        uALx = -0.72; uALy = 0.32; fALx = -0.9;
+        tasFlare = 0.36;
+      } else if (animName === 'slash1') { // Kesagiri
+        const p = Math.min(1, t / 0.28);
+        trailActive = p > 0.26 && p < 0.92;
+        if (p < 0.3) {
+          hipRy = 0.55; chRy = 0.65; spRx = -0.04;
+          uARx = -2.25; uARy = 0.5; uARz = -0.35; fARx = -0.35;
+        } else {
+          const e = 1 - Math.pow(1 - (p - 0.3) / 0.7, 3);
+          hipRy = 0.55 - e * 1.15; chRy = 0.65 - e * 1.35; spRx = 0.26;
+          uARx = -2.25 + e * 2.1; uARy = 0.5 - e * 1.1; fARx = -0.2;
+          thLx = -0.5; shLx = 0.55; thRx = 0.36; shRx = 0.32; tasFlare = 0.5;
+        }
+      } else if (animName === 'slash2') { // Gyakugesa
+        const p = Math.min(1, t / 0.28);
+        trailActive = p > 0.08 && p < 0.90;
+        const e = 1 - Math.pow(1 - p, 3);
+        hipRy = -0.55 + e * 1.15; chRy = -0.65 + e * 1.35; spRx = 0.18;
+        uARx = 0.1 - e * 2.25; uARy = -0.6 + e * 1.2; fARx = -0.25;
+        thLx = 0.32; thRx = -0.48; tasFlare = 0.48;
+      } else if (animName === 'slash3') { // Suihei 360 spin
+        const p = Math.min(1, t / 0.36);
+        trailActive = p > 0.06 && p < 0.94;
+        trailColor = 0xf43f5e;
+        hipRy = p * Math.PI * 2;
+        spRx = 0.28; hipY = 0.82;
+        uARx = -1.25; uARy = 0.85; uARz = -0.75; fARx = -0.15;
+        tasFlare = 0.68;
+      } else if (animName === 'slash4') { // Kabutowari leap slam
+        const p = Math.min(1, t / 0.55);
+        trailActive = p > 0.42 && p < 0.94;
+        trailColor = 0xfbbf24;
+        if (p < 0.45) {
+          const j = p / 0.45;
+          hipY = 0.94 + Math.sin(j * Math.PI) * 1.1;
+          uARx = -2.55; uALx = -2.45; spRx = -0.18;
+          thLx = -0.6; shLx = 1.0; thRx = -0.42; shRx = 0.9;
+        } else {
+          hipY = 0.72; spRx = 0.45;
+          uARx = -0.15; uALx = -0.25; fARx = -0.1;
+          thLx = -0.7; shLx = 0.82; thRx = 0.5; shRx = 0.28; tasFlare = 0.72;
+        }
+      } else if (animName === 'parry') {
+        hipY = 0.85; spRx = 0.14; chRy = -0.25;
+        uARx = -1.6; uARy = -0.5; uARz = 0.55; fARx = -0.82;
+        uALx = -1.4; uALy = 0.35; uALz = -0.25; fALx = -0.82;
+        thLx = -0.38; shLx = 0.52; thRx = 0.3; shRx = 0.3;
+        trailColor = 0xfde047;
+      } else if (animName === 'dash') {
+        hipY = 0.68; spRx = 0.62; hdRx = -0.42;
+        uARx = 0.55; uARz = -0.4; uALx = 0.42; uALz = 0.4;
+        thLx = -0.8; shLx = 0.9; thRx = 0.68; shRx = 0.25;
+        tasFlare = 0.72;
+      } else if (animName === 'iaijutsu') {
+        const p = Math.min(1, t / 0.85);
+        if (p < 0.48) {
+          rig.setSheathed(true);
+          hipY = 0.68; spRx = 0.38; hipRy = 0.5; chRy = 0.42;
+          uARx = -0.42; uARy = -0.55; fARx = -0.9;
+          uALx = -0.5; uALy = -0.4; fALx = -0.72;
+        } else if (p < 0.78) {
+          rig.setSheathed(false);
+          trailActive = true; trailColor = 0x38bdf8;
+          hipY = 0.82; hipRy = -0.82; chRy = -0.9; spRx = 0.26;
+          uARx = -1.25; uARy = 1.05; uARz = -0.75; fARx = -0.15;
+          tasFlare = 0.75;
+        } else {
+          rig.setSheathed(false);
+          uARx = -0.52; uARy = 0.78; fARx = -0.35;
+        }
+      } else if (animName === 'stagger') {
+        hipY = 0.56; spRx = 0.38; hdRx = 0.32;
+        thLx = -1.2; shLx = 1.6; thRx = 0.2; shRx = 1.5;
+        uARx = 0.25; uALx = 0.25; tasFlare = 0.42;
+      } else if (animName === 'windup_heavy') {
+        hipY = 0.88; spRx = -0.18; chRy = 0.4;
+        uARx = -2.4; uARy = 0.28; fARx = -0.38;
+      } else if (animName === 'strike') {
+        trailActive = true; trailColor = 0xef4444;
+        hipY = 0.78; spRx = 0.38; chRy = -0.6;
+        uARx = -0.2; uARy = -0.72; fARx = -0.18;
+      } else if (animName === 'death') {
+        const p = Math.min(1, t / 0.85);
+        hipY = 0.94 - p * 0.74;
+        hipRx = p * 1.38;
+        spRx = -0.22 * p;
+        uARx = -0.4; uALx = -0.4; thLx = -0.18; thRx = -0.1;
+      }
+
+      rig.hips.position.x += (hipX - rig.hips.position.x) * k;
+      rig.hips.position.y += (hipY - rig.hips.position.y) * k;
+      rig.hips.position.z += (hipZ - rig.hips.position.z) * k;
+      rig.setBoneRot(rig.hips, hipRx, hipRy, hipRz, k);
+      rig.setBoneRot(rig.spine, spRx, spRy, 0, k);
+      rig.setBoneRot(rig.chest, chRx, chRy, 0, k);
+      rig.setBoneRot(rig.head, hdRx, hdRy, 0, k);
+      rig.setBoneRot(rig.upperArmR, uARx, uARy, uARz, k);
+      rig.setBoneRot(rig.forearmR, fARx, 0, 0, k);
+      rig.setBoneRot(rig.upperArmL, uALx, uALy, uALz, k);
+      rig.setBoneRot(rig.forearmL, fALx, 0, 0, k);
+      rig.setBoneRot(rig.thighL, thLx, 0, thLz, k);
+      rig.setBoneRot(rig.shinL, Math.max(0.08, shLx), 0, 0, k);
+      rig.setBoneRot(rig.footL, ftLx, 0, 0, k);
+      rig.setBoneRot(rig.thighR, thRx, 0, thRz, k);
+      rig.setBoneRot(rig.shinR, Math.max(0.08, shRx), 0, 0, k);
+      rig.setBoneRot(rig.footR, ftRx, 0, 0, k);
+      rig.setBoneRot(rig.tassetF, -tasFlare, 0, 0, k);
+      rig.setBoneRot(rig.tassetB, tasFlare, 0, 0, k);
+      rig.setBoneRot(rig.tassetL, 0, 0, tasFlare, k);
+      rig.setBoneRot(rig.tassetR, 0, 0, -tasFlare, k);
+
+      rig.updateSecondaryPhysics(dt, speed, windTime);
+      rig.updateTrail(trailActive, trailColor, dt);
+    }
+
+    // =========================================================================
+    // 8. VFX POOLS
+    // =========================================================================
+    const sparks = Array.from({ length: 56 }, () => {
+      const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+      m.visible = false; scene.add(m);
+      return { mesh: m, active: false, vx: 0, vy: 0, vz: 0, life: 0 };
+    });
+    function spawnSparks(x, y, z, color, count = 12) {
+      let n = 0;
+      for (const s of sparks) {
+        if (s.active) continue;
+        s.active = true; s.life = 0.25 + Math.random() * 0.2;
+        s.mesh.material.color.setHex(color); s.mesh.position.set(x, y, z);
+        const a = Math.random() * Math.PI * 2, spd = 3.5 + Math.random() * 7;
+        s.vx = Math.cos(a) * spd; s.vy = 2 + Math.random() * 4.5; s.vz = Math.sin(a) * spd;
+        s.mesh.visible = true;
+        if (++n >= count) break;
+      }
+    }
+
+    const shockwaves = Array.from({ length: 6 }, () => {
+      const m = new THREE.Mesh(new THREE.RingGeometry(0.55, 1.0, 32), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+      m.rotation.x = -Math.PI / 2; m.position.y = 0.08; m.visible = false; scene.add(m);
+      return { mesh: m, active: false, scale: 1, life: 0 };
+    });
+    function spawnShockwave(x, z, color = 0xef4444) {
+      const sw = shockwaves.find(s => !s.active);
+      if (!sw) return;
+      sw.active = true; sw.scale = 0.7; sw.life = 0.52;
+      sw.mesh.material.color.setHex(color); sw.mesh.position.set(x, 0.08, z); sw.mesh.visible = true;
+    }
+
+    const iaiWave = new THREE.Mesh(
+      new THREE.RingGeometry(1.1, 2.7, 24, 1, -Math.PI * 0.42, Math.PI * 0.84),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    iaiWave.rotation.x = -Math.PI / 2; iaiWave.visible = false; scene.add(iaiWave);
+    let iaiActive = false, iaiLife = 0; const iaiDir = new THREE.Vector3();
+
+    // =========================================================================
+    // 9. STATE, ENTITIES & WAVE SYSTEM
+    // =========================================================================
+    const playerRig = new SamuraiRig('player');
+    const titleBossRig = new SamuraiRig('boss');
+    titleBossRig.root.position.set(2.2, 0, -4.2);
+
+    const state = {
+      mode: 'title', // 'title' | 'playing' | 'paused' | 'defeat' | 'lab'
+      portraitBlocked: false,
+      lockOn: false,
+      wave: 1, score: 0, combo: 0, maxCombo: 0, comboTimer: 0,
+      kills: 0, deflects: 0,
+      bestWave: parseInt(localStorage.getItem('kage_best_wave') || '0', 10),
+      bestKills: parseInt(localStorage.getItem('kage_best_kills') || '0', 10),
+      bestParries: parseInt(localStorage.getItem('kage_best_parries') || '0', 10),
+      hitstop: 0, slowMo: 1.0, shake: 0, waveCooldown: 0,
+      orbitYaw: 0.45, orbitPitch: 0.24, orbitDist: 5.2,
+      labAnim: 'idle', labTime: 0, labPaused: false, labSlowMo: false, lastLabSubPose: ''
+    };
+
+    const player = {
+      x: 0, z: 4, yaw: Math.PI, speed: 0,
+      hp: 100, maxHp: 100, posture: 100, maxPosture: 100, iai: 40,
+      anim: 'idle', animTime: 0,
+      slashStep: 0, slashTimer: 0, slashCooldown: 0, comboReset: 0,
+      parrying: false, parryWindow: 0, iaiPending: false,
+      dashTimer: 0, dashCooldown: 0, dashDx: 0, dashDz: -1, invuln: 0
+    };
+
+    const enemies = [];
+    const enemyBarsEl = document.getElementById('enemy-bars');
+
+    function showCallout(text, color = '#fde047') {
+      const el = document.getElementById('callout');
+      el.textContent = text; el.style.color = color;
+      el.classList.remove('callout-pop'); void el.offsetWidth; el.classList.add('callout-pop');
+    }
+
+    function updateHUD() {
+      document.getElementById('hp-bar').style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+      document.getElementById('hp-text').textContent = `${Math.ceil(player.hp)}/${player.maxHp}`;
+      document.getElementById('posture-bar').style.width = `${Math.max(0, (player.posture / player.maxPosture) * 100)}%`;
+      const ip = Math.floor(player.iai);
+      document.getElementById('iai-bar').style.width = `${ip}%`;
+      document.getElementById('iai-pct').textContent = `${ip}%`;
+      document.getElementById('btn-iai').classList.toggle('ready', ip >= 100);
+      document.getElementById('btn-iai').classList.toggle('opacity-60', ip < 100);
+      document.getElementById('wave-badge').textContent = `W${state.wave}`;
+      document.getElementById('score-text').textContent = state.score;
+      document.getElementById('parry-text').textContent = state.deflects;
+      document.getElementById('combo-wrap').classList.toggle('hidden-el', state.combo < 2);
+      document.getElementById('combo-text').textContent = state.combo;
+      document.getElementById('gait-indicator').textContent = player.anim.replace('_', ' ');
+
+      const boss = enemies.find(e => e.role === 'boss');
+      document.getElementById('boss-hud').classList.toggle('hidden-el', !boss);
+      if (boss) {
+        document.getElementById('boss-hp-bar').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+        document.getElementById('boss-posture-bar').style.width = `${Math.min(100, (boss.posture / boss.maxPosture) * 100)}%`;
+      }
+      const canExec = enemies.some(e => e.staggerTimer > 0 && Math.hypot(e.x - player.x, e.z - player.z) < 4.5);
+      document.getElementById('btn-exec').classList.toggle('hidden-el', !canExec);
+    }
+
+    function clearEnemies() {
+      enemies.forEach(e => { e.rig.dispose(); e.barEl.remove(); });
+      enemies.length = 0;
+    }
+
+    function spawnEnemy(role, x, z) {
+      const rig = new SamuraiRig(role);
+      rig.root.position.set(x, 0, z);
+      const ws = 1 + (state.wave - 1) * 0.12;
+      const maxHp = Math.round((role === 'boss' ? 320 : role === 'oni' ? 120 : 68) * ws);
+      const maxPosture = role === 'boss' ? 120 : role === 'oni' ? 75 : 42;
+      const barEl = document.createElement('div');
+      barEl.className = 'absolute w-14 -translate-x-1/2 -translate-y-full hidden-el text-center';
+      barEl.innerHTML = `<div class="exec-kanji text-rose-500 font-display text-lg font-black leading-none mb-0.5 hidden-el drop-shadow-[0_0_8px_rgba(239,68,68,0.9)]">殺</div><div class="w-full h-1.5 bg-slate-950/85 rounded-full overflow-hidden border border-white/15"><div class="hp-fill h-full bg-red-500" style="width:100%"></div></div><div class="w-full h-1 bg-slate-950/85 rounded-full overflow-hidden mt-0.5"><div class="pos-fill h-full bg-amber-300" style="width:0%"></div></div>`;
+      if (role !== 'boss') enemyBarsEl.appendChild(barEl);
+
+      enemies.push({
+        role, rig, barEl, x, z, yaw: 0, hp: maxHp, maxHp, posture: 0, maxPosture,
+        staggerTimer: 0, state: 'approach', stateTimer: 0.7 + Math.random() * 0.8,
+        unblockable: false, hitDone: false, anim: 'idle', animTime: 0, strafeDir: Math.random() < 0.5 ? 1 : -1
+      });
+    }
+
+    function spawnWave(w) {
+      Sound.taiko();
+      showCallout(w % 3 === 0 ? 'BOSS: IRON SHOGUN' : `WAVE ${w}`, w % 3 === 0 ? '#f87171' : '#e2e8f0');
+      const count = 2 + Math.min(4, Math.floor(w * 0.7));
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2;
+        const role = (w >= 2 && i === 0 && w % 3 !== 0) ? 'oni' : 'ashigaru';
+        spawnEnemy(role, Math.sin(a) * 11.5, Math.cos(a) * 11.5);
+      }
+      if (w % 3 === 0) spawnEnemy('boss', 0, -12.5);
+    }
+
+    function resetGame() {
+      clearEnemies();
+      titleBossRig.root.visible = false;
+      titleBossRig.trail.clear();
+      playerRig.trail.clear();
+      labGridMesh.visible = false;
+      state.wave = 1; state.score = 0; state.combo = 0; state.maxCombo = 0;
+      state.kills = 0; state.deflects = 0; state.hitstop = 0; state.slowMo = 1; state.shake = 0;
+      player.x = 0; player.z = 5; player.yaw = Math.PI;
+      player.hp = player.maxHp; player.posture = player.maxPosture; player.iai = 40;
+      player.slashStep = 0; player.slashTimer = 0; player.slashCooldown = 0;
+      player.parrying = false; player.parryWindow = 0; player.iaiPending = false;
+      player.dashTimer = 0; player.invuln = 0;
+      iaiActive = false; iaiWave.visible = false;
+      spawnWave(1);
+      updateHUD();
+    }
+
+    // =========================================================================
+    // 10. COMBAT ACTIONS
+    // =========================================================================
+    function triggerSlash() {
+      if (state.mode !== 'playing' || state.portraitBlocked || player.slashCooldown > 0 || player.dashTimer > 0) return;
+      Sound.unlock();
+      playerRig.trail.clear();
+      player.slashStep = player.comboReset > 0 ? (player.slashStep % 4) + 1 : 1;
+      player.anim = 'slash' + player.slashStep;
+      player.animTime = 0;
+      player.slashTimer = player.slashStep === 4 ? 0.54 : player.slashStep === 3 ? 0.38 : 0.3;
+      player.slashCooldown = player.slashStep === 4 ? 0.45 : player.slashStep === 3 ? 0.32 : 0.25;
+      player.comboReset = 1.0;
+      Sound.slash(player.slashStep);
+      player.x += Math.sin(player.yaw) * 0.65;
+      player.z += Math.cos(player.yaw) * 0.65;
+
+      const reach = player.slashStep === 4 ? 4.4 : 3.5;
+      let hitAny = false;
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        if (Math.hypot(e.x - player.x, e.z - player.z) <= reach) {
+          damageEnemy(e, player.slashStep === 4 ? 54 : 26, false);
+          hitAny = true;
+        }
+      }
+      if (player.slashStep === 4) spawnShockwave(player.x + Math.sin(player.yaw) * 1.4, player.z + Math.cos(player.yaw) * 1.4, 0xfbbf24);
+      if (hitAny) { state.hitstop = player.slashStep === 4 ? 0.065 : 0.038; state.shake = Math.max(state.shake, 0.24); }
+    }
+
+    function triggerExecute() {
+      if (state.mode !== 'playing' || state.portraitBlocked) return;
+      const target = enemies.find(e => e.staggerTimer > 0 && Math.hypot(e.x - player.x, e.z - player.z) < 4.5);
+      if (!target) return;
+      Sound.unlock(); Sound.taiko(); Sound.hit(true);
+      playerRig.trail.clear();
+      player.x = target.x - Math.sin(target.yaw) * 1.25;
+      player.z = target.z - Math.cos(target.yaw) * 1.25;
+      player.yaw = Math.atan2(target.x - player.x, target.z - player.z);
+      player.anim = 'slash3'; player.animTime = 0; player.slashTimer = 0.45;
+      state.slowMo = 0.38; state.shake = 0.38;
+      showCallout('NINSATSU • 殺', '#fb7185');
+      spawnSparks(target.x, 1.4, target.z, 0xef4444, 24);
+      spawnShockwave(target.x, target.z, 0xef4444);
+      damageEnemy(target, 999, true);
+      setTimeout(() => { state.slowMo = 1.0; }, 420);
+    }
+
+    function damageEnemy(e, dmg, isExec) {
+      e.hp -= dmg;
+      e.posture = Math.min(e.maxPosture, e.posture + 16);
+      player.iai = Math.min(100, player.iai + (isExec ? 26 : 12));
+      state.combo++; state.maxCombo = Math.max(state.maxCombo, state.combo); state.comboTimer = 2.8;
+      state.score += isExec ? 300 : 45 * Math.min(5, Math.ceil(state.combo / 3));
+      if (!isExec) { Sound.hit(false); spawnSparks(e.x, 1.35, e.z, 0xfbbf24, 10); }
+      if (e.hp <= 0) {
+        const idx = enemies.indexOf(e);
+        if (idx !== -1) { enemies.splice(idx, 1); e.rig.dispose(); e.barEl.remove(); state.kills++; state.score += e.role === 'boss' ? 1200 : 140; }
+      }
+      updateHUD();
+    }
+
+    function getCameraRelativeMove() {
+      let ix = moveInput.x, iy = moveInput.z; // iy < 0 means UP (away from camera)
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
+      if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+      if (keys.has('KeyW') || keys.has('ArrowUp')) iy -= 1;
+      if (keys.has('KeyS') || keys.has('ArrowDown')) iy += 1;
+      const len = Math.hypot(ix, iy);
+      if (len < 0.08) return { x: 0, z: 0, mag: 0 };
+      if (len > 1) { ix /= len; iy /= len; }
+
+      const camFwd = new THREE.Vector3();
+      camera.getWorldDirection(camFwd); camFwd.y = 0; camFwd.normalize();
+      const camRight = new THREE.Vector3().crossVectors(camFwd, THREE.Object3D.DEFAULT_UP).normalize();
+
+      const moveX = camFwd.x * (-iy) + camRight.x * ix;
+      const moveZ = camFwd.z * (-iy) + camRight.z * ix;
+      const mag = Math.min(1, Math.hypot(moveX, moveZ));
+      return { x: moveX / (mag || 1), z: moveZ / (mag || 1), mag };
+    }
+
+    function triggerDash() {
+      if (state.mode !== 'playing' || state.portraitBlocked || player.dashCooldown > 0) return;
+      Sound.unlock(); Sound.slash(1);
+      player.dashTimer = 0.22; player.dashCooldown = 0.52; player.invuln = 0.35;
+      player.anim = 'dash'; player.animTime = 0;
+      const mv = getCameraRelativeMove();
+      if (mv.mag > 0.15) { player.dashDx = mv.x; player.dashDz = mv.z; player.yaw = Math.atan2(mv.x, mv.z); }
+      else { player.dashDx = Math.sin(player.yaw); player.dashDz = Math.cos(player.yaw); }
+      spawnSparks(player.x, 0.7, player.z, 0xfbcfe8, 10);
+    }
+
+    function triggerIaijutsu() {
+      if (state.mode !== 'playing' || state.portraitBlocked || player.iai < 100) return;
+      Sound.unlock(); Sound.unsheathe();
+      playerRig.trail.clear();
+      player.iai = 0; player.anim = 'iaijutsu'; player.animTime = 0; player.slashTimer = 0.85;
+      player.iaiPending = true;
+      showCallout('BATTOJUTSU!', '#7dd3fc');
+      updateHUD();
+    }
+
+    // =========================================================================
+    // 11. ORIENTATION & FULLSCREEN MANAGEMENT
+    // =========================================================================
+    async function requestLandscapeFullscreen() {
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch {}
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+        }
+      } catch {}
+    }
+
+    function checkOrientation() {
+      const isPortrait = window.innerHeight > window.innerWidth;
+      state.portraitBlocked = isPortrait;
+      document.getElementById('portrait-lock').classList.toggle('force-show', isPortrait);
+      camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      camera.updateProjectionMatrix();
+      applyQuality();
+    }
+    window.addEventListener('resize', checkOrientation);
+    window.addEventListener('orientationchange', () => setTimeout(checkOrientation, 120));
+    document.getElementById('btn-enter-landscape').addEventListener('click', () => { Sound.unlock(); requestLandscapeFullscreen(); });
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      Sound.unlock();
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      else requestLandscapeFullscreen();
+    });
+
+    // =========================================================================
+    // 12. INPUT (Touch + Desktop + Orbit Drag)
+    // =========================================================================
+    const moveInput = { x: 0, z: 0 };
+    const keys = new Set();
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault();
+      keys.add(e.code);
+      if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+      if (e.code === 'KeyQ' || e.code === 'Tab') toggleLockOn();
+      if (state.mode !== 'playing' || state.portraitBlocked) return;
+      if (e.code === 'KeyJ') triggerSlash();
+      if (e.code === 'KeyK') { player.parrying = true; player.parryWindow = 0.3; }
+      if (e.code === 'Space' || e.code === 'ShiftLeft') triggerDash();
+      if (e.code === 'KeyL' || e.code === 'KeyE') triggerIaijutsu();
+      if (e.code === 'KeyF') triggerExecute();
+    });
+    window.addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'KeyK') player.parrying = false; });
+
+    let dragging = false, lastDragX = 0, lastDragY = 0;
+    canvas.addEventListener('mousedown', (e) => {
+      Sound.unlock();
+      if (state.mode === 'lab') { dragging = true; lastDragX = e.clientX; lastDragY = e.clientY; return; }
+      if (state.mode !== 'playing' || state.portraitBlocked) return;
+      if (e.button === 0) triggerSlash();
+      if (e.button === 2) { player.parrying = true; player.parryWindow = 0.3; }
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      state.orbitYaw -= (e.clientX - lastDragX) * 0.008;
+      state.orbitPitch = Math.max(-0.08, Math.min(0.95, state.orbitPitch + (e.clientY - lastDragY) * 0.006));
+      lastDragX = e.clientX; lastDragY = e.clientY;
+    });
+    window.addEventListener('mouseup', (e) => { dragging = false; if (e.button === 2) player.parrying = false; });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (state.mode === 'lab') { dragging = true; lastDragX = e.touches[0].clientX; lastDragY = e.touches[0].clientY; }
+    }, { passive: true });
+    canvas.addEventListener('touchmove', (e) => {
+      if (!dragging || state.mode !== 'lab') return;
+      state.orbitYaw -= (e.touches[0].clientX - lastDragX) * 0.008;
+      state.orbitPitch = Math.max(-0.08, Math.min(0.95, state.orbitPitch + (e.touches[0].clientY - lastDragY) * 0.006));
+      lastDragX = e.touches[0].clientX; lastDragY = e.touches[0].clientY;
+    }, { passive: true });
+    canvas.addEventListener('touchend', () => { dragging = false; });
+
+    const joyZone = document.getElementById('joystick-zone');
+    const joyBase = document.getElementById('joystick-base');
+    const joyKnob = document.getElementById('joystick-knob');
+    let joyId = null, joyCx = 0, joyCy = 0;
+    joyZone.addEventListener('touchstart', (e) => {
+      e.preventDefault(); Sound.unlock();
+      const t = e.changedTouches[0]; joyId = t.identifier; joyCx = t.clientX; joyCy = t.clientY;
+      joyBase.style.left = `${joyCx}px`; joyBase.style.top = `${joyCy}px`; joyBase.classList.remove('hidden-el');
+    }, { passive: false });
+    joyZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier !== joyId) continue;
+        const dx = t.clientX - joyCx, dy = t.clientY - joyCy, maxR = 44, d = Math.hypot(dx, dy), cl = Math.min(d, maxR);
+        const nx = d > 0 ? dx / d : 0, ny = d > 0 ? dy / d : 0;
+        joyKnob.style.transform = `translate(calc(-50% + ${nx * cl}px), calc(-50% + ${ny * cl}px))`;
+        moveInput.x = nx * (cl / maxR); moveInput.z = ny * (cl / maxR);
+      }
+    }, { passive: false });
+    const endJoy = (e) => { for (const t of e.changedTouches) { if (t.identifier === joyId) { joyId = null; moveInput.x = 0; moveInput.z = 0; joyBase.classList.add('hidden-el'); } } };
+    joyZone.addEventListener('touchend', endJoy); joyZone.addEventListener('touchcancel', endJoy);
+
+    function bindBtn(id, onDown, onUp) {
+      const el = document.getElementById(id);
+      const down = (e) => { e.preventDefault(); e.stopPropagation(); el.classList.add('active'); onDown(); };
+      const up = (e) => { e.preventDefault(); el.classList.remove('active'); if (onUp) onUp(); };
+      el.addEventListener('touchstart', down, { passive: false });
+      el.addEventListener('touchend', up, { passive: false });
+      el.addEventListener('mousedown', down);
+      el.addEventListener('mouseup', up);
+    }
+    bindBtn('btn-slash', triggerSlash);
+    bindBtn('btn-parry', () => { Sound.unlock(); player.parrying = true; player.parryWindow = 0.3; }, () => { player.parrying = false; });
+    bindBtn('btn-dash', triggerDash);
+    bindBtn('btn-iai', triggerIaijutsu);
+    bindBtn('btn-exec', triggerExecute);
+
+    function toggleLockOn() {
+      state.lockOn = !state.lockOn;
+      document.getElementById('btn-lock').classList.toggle('active', state.lockOn);
+      document.getElementById('btn-lock').textContent = state.lockOn ? 'LOCKED' : 'LOCK';
+    }
+
+    function openPlay() {
+      Sound.unlock();
+      if ('ontouchstart' in window) requestLandscapeFullscreen();
+      state.mode = 'playing';
+      document.getElementById('screen-title').classList.add('hidden-el');
+      document.getElementById('screen-defeat').classList.add('hidden-el');
+      document.getElementById('screen-pause').classList.add('hidden-el');
+      document.getElementById('anim-lab').classList.add('hidden-el');
+      document.getElementById('top-utils').classList.remove('hidden-el');
+      document.getElementById('hud').classList.remove('hidden-el');
+      resetGame();
+    }
+    function openLab() {
+      Sound.unlock();
+      state.mode = 'lab';
+      clearEnemies();
+      titleBossRig.root.visible = false;
+      titleBossRig.trail.clear();
+      playerRig.trail.clear();
+      player.iaiPending = false;
+      iaiActive = false; iaiWave.visible = false;
+      state.lastLabSubPose = '';
+      labGridMesh.visible = true;
+      playerRig.root.position.set(0, 0, 0); playerRig.root.rotation.y = 0;
+      document.getElementById('screen-title').classList.add('hidden-el');
+      document.getElementById('hud').classList.add('hidden-el');
+      document.getElementById('top-utils').classList.remove('hidden-el');
+      document.getElementById('anim-lab').classList.remove('hidden-el');
+    }
+    function togglePause() {
+      if (state.mode === 'playing') { state.mode = 'paused'; document.getElementById('screen-pause').classList.remove('hidden-el'); }
+      else if (state.mode === 'paused') { state.mode = 'playing'; document.getElementById('screen-pause').classList.add('hidden-el'); }
+    }
+    function triggerDefeat() {
+      state.mode = 'defeat';
+      player.iaiPending = false;
+      iaiActive = false; iaiWave.visible = false;
+      playerRig.trail.clear();
+      if (state.wave > state.bestWave) { state.bestWave = state.wave; localStorage.setItem('kage_best_wave', String(state.bestWave)); }
+      if (state.kills > state.bestKills) { state.bestKills = state.kills; localStorage.setItem('kage_best_kills', String(state.bestKills)); }
+      if (state.deflects > state.bestParries) { state.bestParries = state.deflects; localStorage.setItem('kage_best_parries', String(state.bestParries)); }
+      document.getElementById('stat-wave').textContent = state.wave;
+      document.getElementById('stat-kills').textContent = state.kills;
+      document.getElementById('stat-deflects').textContent = state.deflects;
+      document.getElementById('stat-combo').textContent = state.maxCombo;
+      document.getElementById('hud').classList.add('hidden-el');
+      document.getElementById('screen-defeat').classList.remove('hidden-el');
+    }
+
+    document.getElementById('btn-play').addEventListener('click', openPlay);
+    document.getElementById('btn-retry').addEventListener('click', openPlay);
+    document.getElementById('btn-resume').addEventListener('click', togglePause);
+    document.getElementById('btn-restart-pause').addEventListener('click', openPlay);
+    document.getElementById('btn-pause').addEventListener('click', togglePause);
+    document.getElementById('btn-lock').addEventListener('click', toggleLockOn);
+    document.getElementById('btn-gfx').addEventListener('click', () => { highQuality = !highQuality; applyQuality(); });
+    document.getElementById('btn-mute').addEventListener('click', () => { Sound.unlock(); Sound.setMuted(!Sound.muted); });
+    document.getElementById('btn-title-lab').addEventListener('click', openLab);
+    document.getElementById('btn-lab-toggle').addEventListener('click', () => { state.mode === 'lab' ? openPlay() : openLab(); });
+    document.getElementById('lab-close').addEventListener('click', openPlay);
+    document.getElementById('lab-slowmo').addEventListener('click', (e) => { state.labSlowMo = !state.labSlowMo; e.target.textContent = state.labSlowMo ? '0.35x' : '1.0x'; e.target.classList.toggle('active', state.labSlowMo); });
+    document.getElementById('lab-playpause').addEventListener('click', (e) => { state.labPaused = !state.labPaused; e.target.textContent = state.labPaused ? 'PAUSED' : 'PLAYING'; e.target.classList.toggle('active', !state.labPaused); });
+
+    document.querySelectorAll('#lab-buttons .lab-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#lab-buttons .lab-chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.labAnim = btn.dataset.anim;
+        state.labTime = 0;
+        state.lastLabSubPose = '';
+        playerRig.trail.clear();
+        if (state.labAnim === 'iaijutsu') Sound.unsheathe();
+        if (state.labAnim === 'parry') Sound.deflect(true);
+      });
+    });
+
+    document.getElementById('title-best-wave').textContent = state.bestWave;
+    document.getElementById('title-best-kills').textContent = state.bestKills;
+    document.getElementById('title-best-parries').textContent = state.bestParries;
+
+    // =========================================================================
+    // 13. MAIN LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+    const projVec = new THREE.Vector3();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const now = performance.now();
+      let dt = Math.min(0.05, (now - lastTime) * 0.001);
+      lastTime = now;
+      const windTime = now * 0.001;
+
+      // Falling sakura petals
+      const pCount = highQuality ? MAX_PETALS : 55;
+      petalMesh.count = pCount;
+      for (let i = 0; i < pCount; i++) {
+        const p = petalData[i];
+        p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+        if (p.y < 0.05) { p.y = 14 + Math.random() * 4; p.x = (Math.random() - 0.5) * 40; }
+        if (p.x > 22) p.x = -22;
+        dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(p.rot, p.rot * 0.7, 0); dummy.scale.setScalar(1);
+        dummy.updateMatrix(); petalMesh.setMatrixAt(i, dummy.matrix);
+      }
+      petalMesh.instanceMatrix.needsUpdate = true;
+
+      if (state.portraitBlocked) {
+        renderer.render(scene, camera);
+        return;
+      }
+
+      if (state.mode === 'title') {
+        const a = windTime * 0.14;
+        camera.position.set(1.2 + Math.sin(a) * 8.2, 3.3, Math.cos(a) * 8.2);
+        camera.lookAt(1.8, 1.35, -1.0);
+        playerRig.root.position.set(2.2, 0, 1.8); playerRig.root.rotation.y = Math.PI * 0.85;
+        applyPose(playerRig, 'idle', windTime, dt, 0, windTime);
+        titleBossRig.root.visible = true;
+        applyPose(titleBossRig, 'idle', windTime, dt, 0, windTime + 2);
+      } else if (state.mode === 'lab') {
+        const ldt = state.labPaused ? 0 : dt * (state.labSlowMo ? 0.35 : 1.0);
+        state.labTime += ldt;
+        let poseName = state.labAnim;
+        let pt = state.labTime;
+
+        // Scroll ground reference grid at matching velocity to prove zero foot-sliding
+        if (poseName === 'walk_fwd') {
+          playerRig.gaitPhase += ldt * 6.0;
+          labGridTex.offset.y += ldt * 0.95;
+        } else if (poseName === 'walk_back') {
+          // DECREASING gait phase for TRUE backward walk!
+          playerRig.gaitPhase -= ldt * 5.0;
+          labGridTex.offset.y -= ldt * 0.65;
+        } else if (poseName === 'run') {
+          playerRig.gaitPhase += ldt * 11.2;
+          labGridTex.offset.y += ldt * 2.15;
+        } else if (poseName === 'strafe_l') {
+          playerRig.gaitPhase += ldt * 7.2;
+          labGridTex.offset.x -= ldt * 0.9;
+        } else if (poseName === 'strafe_r') {
+          playerRig.gaitPhase += ldt * 7.2;
+          labGridTex.offset.x += ldt * 0.9;
+        } else if (poseName === 'combo') {
+          const cycle = state.labTime % 1.65;
+          if (cycle < 0.34) { poseName = 'slash1'; pt = cycle; }
+          else if (cycle < 0.68) { poseName = 'slash2'; pt = cycle - 0.34; }
+          else if (cycle < 1.08) { poseName = 'slash3'; pt = cycle - 0.68; }
+          else { poseName = 'slash4'; pt = cycle - 1.08; }
+        } else if (poseName === 'boss_slam') { poseName = 'slash4'; pt = state.labTime % 0.75; }
+        else if (poseName === 'execute') { poseName = 'slash3'; pt = state.labTime % 0.6; }
+        else if (poseName === 'iaijutsu') { pt = state.labTime % 1.1; }
+        else if (poseName === 'death') { pt = state.labTime % 1.6; }
+
+        if (poseName !== state.lastLabSubPose) {
+          playerRig.trail.clear();
+          state.lastLabSubPose = poseName;
+        }
+
+        const simSpeed = poseName === 'run' ? 7.8 : (poseName === 'walk_fwd' || poseName === 'walk_back') ? 3.5 : 0;
+        applyPose(playerRig, poseName, pt, ldt, simSpeed, windTime);
+
+        // Shift look target slightly right so character frames cleanly in left 70% beside drawer
+        camera.position.set(
+          Math.sin(state.orbitYaw) * Math.cos(state.orbitPitch) * state.orbitDist,
+          1.3 + Math.sin(state.orbitPitch) * state.orbitDist,
+          Math.cos(state.orbitYaw) * Math.cos(state.orbitPitch) * state.orbitDist
+        );
+        camera.lookAt(0.7, 1.0, 0);
+      } else if (state.mode === 'playing') {
+        if (state.hitstop > 0) { state.hitstop -= dt; dt *= 0.1; }
+        dt *= state.slowMo;
+
+        const mv = getCameraRelativeMove();
+
+        // Find nearest enemy for Lock-On
+        let lockTarget = null;
+        if (state.lockOn && enemies.length > 0) {
+          let bestD = Infinity;
+          for (const e of enemies) {
+            const d = Math.hypot(e.x - player.x, e.z - player.z);
+            if (d < bestD) { bestD = d; lockTarget = e; }
+          }
+        }
+
+        if (player.dashTimer > 0) {
+          player.dashTimer -= dt;
+          player.x += player.dashDx * 17 * dt; player.z += player.dashDz * 17 * dt;
+          player.speed = 17;
+        } else if (mv.mag > 0.08 && player.slashTimer <= 0.1) {
+          const isSprint = mv.mag > 0.68 && !player.parrying && !lockTarget;
+          const spd = player.parrying ? 3.2 : lockTarget ? 4.6 : isSprint ? 7.8 : 4.2;
+          player.x += mv.x * spd * dt;
+          player.z += mv.z * spd * dt;
+          player.speed = spd;
+
+          if (lockTarget) {
+            const toTarget = Math.atan2(lockTarget.x - player.x, lockTarget.z - player.z);
+            player.yaw += shortestAngleDiff(player.yaw, toTarget) * Math.min(1, dt * 14);
+          } else {
+            // Free-Movement Mode: smoothly rotate local +Z toward travel direction (ZERO moonwalking!)
+            const targetYaw = Math.atan2(mv.x, mv.z);
+            player.yaw += shortestAngleDiff(player.yaw, targetYaw) * Math.min(1, dt * 14);
+          }
+        } else {
+          player.speed = 0;
+          if (lockTarget && player.slashTimer <= 0) {
+            const toTarget = Math.atan2(lockTarget.x - player.x, lockTarget.z - player.z);
+            player.yaw += shortestAngleDiff(player.yaw, toTarget) * Math.min(1, dt * 10);
+          }
+        }
+
+        const pr = Math.hypot(player.x, player.z);
+        if (pr > ARENA_RADIUS - 0.9) { player.x = (player.x / pr) * (ARENA_RADIUS - 0.9); player.z = (player.z / pr) * (ARENA_RADIUS - 0.9); }
+
+        if (player.slashTimer > 0) player.slashTimer -= dt;
+        if (player.slashCooldown > 0) player.slashCooldown -= dt;
+        if (player.comboReset > 0) player.comboReset -= dt;
+        if (player.parryWindow > 0) player.parryWindow -= dt;
+        if (player.dashCooldown > 0) player.dashCooldown -= dt;
+        if (player.invuln > 0) player.invuln -= dt;
+        if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.combo = 0; }
+        if (!player.parrying) player.posture = Math.min(player.maxPosture, player.posture + 18 * dt);
+
+        // Select exact Forward / Backward / Strafe / Sprint gait from local character projection
+        if (player.dashTimer <= 0 && player.slashTimer <= 0) {
+          if (player.parrying) {
+            player.anim = 'parry';
+          } else if (player.speed > 0.2) {
+            if (lockTarget) {
+              const charFwdX = Math.sin(player.yaw), charFwdZ = Math.cos(player.yaw);
+              const charRightX = -Math.cos(player.yaw), charRightZ = Math.sin(player.yaw);
+              const localFwd = mv.x * charFwdX + mv.z * charFwdZ;
+              const localRight = mv.x * charRightX + mv.z * charRightZ;
+              if (Math.abs(localFwd) >= Math.abs(localRight)) {
+                if (localFwd >= 0) {
+                  player.anim = 'walk_fwd';
+                  playerRig.gaitPhase += dt * (player.speed * 1.65);
+                } else {
+                  player.anim = 'walk_back';
+                  playerRig.gaitPhase -= dt * (player.speed * 1.55); // TRUE BACKWARD PHASE
+                }
+              } else {
+                player.anim = localRight < 0 ? 'strafe_l' : 'strafe_r';
+                playerRig.gaitPhase += dt * (player.speed * 1.6);
+              }
+            } else {
+              player.anim = player.speed > 5.4 ? 'run' : 'walk_fwd';
+              playerRig.gaitPhase += dt * (player.speed * 1.48);
+            }
+          } else {
+            player.anim = 'idle';
+          }
+        }
+
+        player.animTime += dt;
+        // Launch Iaijutsu energy crescent in exact sync with blade unsheathe (p = 0.48 -> 0.408s)
+        if (player.iaiPending && player.anim === 'iaijutsu' && player.animTime >= 0.408) {
+          player.iaiPending = false;
+          Sound.slash(4);
+          iaiActive = true; iaiLife = 0.48;
+          iaiDir.set(Math.sin(player.yaw), 0, Math.cos(player.yaw));
+          iaiWave.position.set(player.x, 1.15, player.z);
+          // RingGeometry's arc center is local +X; under rotation.x=-PI/2, local +X maps to (cos(rz),0,-sin(rz))
+          iaiWave.rotation.set(-Math.PI / 2, 0, player.yaw - Math.PI / 2);
+          iaiWave.scale.setScalar(0.8); iaiWave.visible = true;
+          state.shake = 0.36;
+          for (let i = enemies.length - 1; i >= 0; i--) {
+            const e = enemies[i];
+            if (Math.hypot(e.x - player.x, e.z - player.z) < 11.5) {
+              e.staggerTimer = 3.0; damageEnemy(e, 80, false);
+            }
+          }
+        }
+
+        playerRig.root.position.set(player.x, 0, player.z);
+        playerRig.root.rotation.y = player.yaw; // Local +Z aligns directly with world travel yaw!
+        applyPose(playerRig, player.anim, player.animTime, dt, player.speed, windTime);
+
+        // Enemies AI (same verified Forward/Backward/Strafe gaits)
+        if (enemies.length === 0) {
+          state.waveCooldown += dt;
+          if (state.waveCooldown > 1.4) { state.waveCooldown = 0; state.wave++; spawnWave(state.wave); updateHUD(); }
+        } else {
+          for (let i = enemies.length - 1; i >= 0; i--) {
+            const e = enemies[i];
+            const dx = player.x - e.x, dz = player.z - e.z, dist = Math.hypot(dx, dz) || 0.001;
+            e.yaw = Math.atan2(dx, dz);
+            if (e.staggerTimer > 0) {
+              e.staggerTimer -= dt; e.anim = 'stagger';
+              e.rig.staggerRing.visible = true; e.rig.staggerRing.rotation.z += dt * 4.5;
+              if (e.staggerTimer <= 0) { e.posture = 0; e.rig.staggerRing.visible = false; }
+            } else {
+              e.rig.staggerRing.visible = false;
+              e.stateTimer -= dt;
+              if (e.state === 'approach') {
+                const want = e.role === 'boss' ? 3.2 : 2.3;
+                if (dist > want + 0.4) {
+                  const spd = e.role === 'boss' ? 3.4 : 4.0;
+                  e.x += (dx / dist) * spd * dt; e.z += (dz / dist) * spd * dt;
+                  e.anim = 'walk_fwd'; e.rig.gaitPhase += dt * spd * 1.55;
+                } else if (dist < want - 0.8) {
+                  const spd = 2.6;
+                  e.x -= (dx / dist) * spd * dt; e.z -= (dz / dist) * spd * dt;
+                  e.anim = 'walk_back'; e.rig.gaitPhase -= dt * spd * 1.6;
+                } else {
+                  e.x += (-dz / dist) * e.strafeDir * 1.9 * dt; e.z += (dx / dist) * e.strafeDir * 1.9 * dt;
+                  e.anim = e.strafeDir > 0 ? 'strafe_l' : 'strafe_r'; e.rig.gaitPhase += dt * 4.5;
+                  if (e.stateTimer <= 0) {
+                    e.state = 'windup'; e.unblockable = (e.role !== 'ashigaru' && Math.random() < 0.35);
+                    e.stateTimer = e.unblockable ? 0.85 : 0.65; e.hitDone = false; e.anim = 'windup_heavy'; e.animTime = 0;
+                  }
+                }
+                e.rig.bladeMat.emissive.setHex(0x000000);
+              } else if (e.state === 'windup') {
+                e.rig.bladeMat.emissive.setHex(e.unblockable ? 0xef4444 : 0xfbbf24);
+                e.rig.bladeMat.emissiveIntensity = 1.6;
+                if (e.stateTimer <= 0) { e.state = 'strike'; e.stateTimer = 0.25; e.anim = 'strike'; e.animTime = 0; if (e.role === 'boss' && e.unblockable) spawnShockwave(e.x, e.z, 0xef4444); }
+              } else if (e.state === 'strike') {
+                const hitRange = e.role === 'boss' ? 3.8 : 2.75;
+                if (!e.hitDone && dist < hitRange) {
+                  e.hitDone = true;
+                  if (player.invuln > 0) {}
+                  else if (!e.unblockable && player.parryWindow > 0) {
+                    Sound.deflect(true); Sound.heartbeat();
+                    state.deflects++; state.hitstop = 0.075; state.shake = 0.32;
+                    player.iai = Math.min(100, player.iai + 24);
+                    e.posture = e.maxPosture; e.staggerTimer = 3.2; e.state = 'recover';
+                    showCallout('DEFLECT!', '#7dd3fc');
+                    spawnSparks(player.x, 1.35, player.z, 0xfde047, 18);
+                  } else if (!e.unblockable && player.parrying && player.posture >= 15) {
+                    Sound.deflect(false); player.posture -= 22;
+                    spawnSparks(player.x, 1.3, player.z, 0x93c5fd, 8);
+                  } else {
+                    player.hp -= (e.role === 'boss' ? 22 : e.role === 'oni' ? 15 : 10);
+                    state.shake = 0.32; Sound.hit(true); spawnSparks(player.x, 1.2, player.z, 0xef4444, 10);
+                    if (player.hp <= 0) { player.hp = 0; triggerDefeat(); }
+                  }
+                  updateHUD();
+                }
+                if (e.stateTimer <= 0) { e.state = 'recover'; e.stateTimer = 0.8; e.rig.bladeMat.emissive.setHex(0x000000); }
+              } else if (e.state === 'recover') {
+                e.anim = 'idle'; if (e.stateTimer <= 0) { e.state = 'approach'; e.stateTimer = 0.7 + Math.random() * 0.8; }
+              }
+            }
+            const er = Math.hypot(e.x, e.z); if (er > ARENA_RADIUS - 0.9) { e.x = (e.x / er) * (ARENA_RADIUS - 0.9); e.z = (e.z / er) * (ARENA_RADIUS - 0.9); }
+            e.animTime += dt;
+            e.rig.root.position.set(e.x, 0, e.z);
+            e.rig.root.rotation.y = e.yaw; // Local +Z faces the player!
+            applyPose(e.rig, e.anim, e.animTime, dt, e.anim === 'idle' ? 0 : 3.5, windTime);
+
+            if (e.role !== 'boss') {
+              projVec.set(e.x, 2.75, e.z).project(camera);
+              if (projVec.z < 1) {
+                e.barEl.classList.remove('hidden-el');
+                e.barEl.style.left = `${(projVec.x * 0.5 + 0.5) * window.innerWidth}px`;
+                e.barEl.style.top = `${(-projVec.y * 0.5 + 0.5) * window.innerHeight}px`;
+                e.barEl.querySelector('.hp-fill').style.width = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
+                e.barEl.querySelector('.pos-fill').style.width = `${Math.min(100, (e.posture / e.maxPosture) * 100)}%`;
+                e.barEl.querySelector('.exec-kanji').classList.toggle('hidden-el', e.staggerTimer <= 0);
+              } else { e.barEl.classList.add('hidden-el'); }
+            }
+          }
+        }
+
+        // FX update
+        for (const s of sparks) {
+          if (!s.active) continue;
+          s.life -= dt; s.vy -= 12 * dt;
+          s.mesh.position.x += s.vx * dt; s.mesh.position.y += s.vy * dt; s.mesh.position.z += s.vz * dt;
+          if (s.life <= 0) { s.active = false; s.mesh.visible = false; }
+        }
+        for (const sw of shockwaves) {
+          if (!sw.active) continue;
+          sw.life -= dt; sw.scale += dt * 11; sw.mesh.scale.setScalar(sw.scale);
+          sw.mesh.material.opacity = Math.max(0, sw.life * 1.6);
+          if (sw.life <= 0) { sw.active = false; sw.mesh.visible = false; }
+        }
+        if (iaiActive) {
+          iaiLife -= dt; iaiWave.position.addScaledVector(iaiDir, dt * 22); iaiWave.scale.addScalar(dt * 3.8);
+          iaiWave.material.opacity = Math.max(0, iaiLife * 2.2);
+          if (iaiLife <= 0) { iaiActive = false; iaiWave.visible = false; }
+        }
+
+        // Smooth landscape trailing camera
+        camera.position.x += (player.x * 0.78 - camera.position.x) * 0.08;
+        camera.position.y += (5.2 - camera.position.y) * 0.08;
+        camera.position.z += ((player.z * 0.78 + 9.2) - camera.position.z) * 0.08;
+        if (state.shake > 0) {
+          camera.position.x += (Math.random() - 0.5) * state.shake;
+          camera.position.y += (Math.random() - 0.5) * state.shake;
+          state.shake = Math.max(0, state.shake - dt * 1.4);
+        }
+        camera.lookAt(player.x * 0.85, 1.32, player.z * 0.85);
+        updateHUD();
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    checkOrientation();
+    animate();
+  </script>
+</body>
+</html>
