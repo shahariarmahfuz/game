@@ -258,6 +258,7 @@
   <div id="top-utils" class="fixed safe-pad-top safe-pad-right z-30 flex items-center gap-1.5 hidden-el">
     <button id="btn-lock" class="util-pill" title="Lock-On (Q / Tab)">LOCK</button>
     <button id="btn-gfx" class="util-pill" title="Toggle Graphics">HIGH</button>
+    <button id="btn-bgm" class="util-pill active" title="Toggle Background Music (M)">BGM</button>
     <button id="btn-mute" class="util-pill !px-2" aria-label="Mute" title="Audio">
       <svg id="icon-sound-on" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>
       <svg id="icon-sound-off" class="w-3.5 h-3.5 hidden-el text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>
@@ -357,43 +358,62 @@
   </div>
 
   <!-- ANIM LAB — Slim Landscape Right-Side Drawer (leaves left 70% wide open for 3D orbit) -->
-  <div id="anim-lab" class="fixed safe-pad-top safe-pad-right safe-pad-bottom z-30 w-[260px] sm:w-[290px] bg-slate-950/82 backdrop-blur-xl border border-white/15 rounded-2xl p-3 shadow-2xl flex flex-col justify-between overflow-y-auto hidden-el" style="top: 3.1rem;">
+  <div id="anim-lab" class="fixed safe-pad-top safe-pad-right safe-pad-bottom z-30 w-[268px] sm:w-[296px] bg-slate-950/84 backdrop-blur-xl border border-white/15 rounded-2xl p-3 shadow-2xl flex flex-col justify-between overflow-y-auto hidden-el" style="top: 3.1rem;">
     <div>
       <div class="flex items-center justify-between mb-1">
         <div>
           <div class="font-display text-xs font-bold tracking-[0.18em] text-rose-300">ANIMATION LAB</div>
-          <div class="text-[9px] text-slate-400">Drag canvas to orbit • Verify gait & grid</div>
+          <div class="text-[9px] text-slate-400">Drag to orbit • Scroll to zoom • Clear arcs</div>
         </div>
         <button id="lab-close" class="lab-chip !px-2 text-rose-300">✕</button>
       </div>
 
-      <div class="flex items-center gap-1.5 my-2">
+      <div class="grid grid-cols-4 gap-1 my-1.5" id="lab-roles">
+        <button class="lab-chip active !px-1 !text-[9px]" data-role="player">KAGE</button>
+        <button class="lab-chip !px-1 !text-[9px]" data-role="ashigaru">GUARD</button>
+        <button class="lab-chip !px-1 !text-[9px]" data-role="oni">ONI</button>
+        <button class="lab-chip !px-1 !text-[9px]" data-role="boss">BOSS</button>
+      </div>
+
+      <div class="flex items-center gap-1 mb-1.5">
         <button id="lab-slowmo" class="lab-chip flex-1">1.0x</button>
         <button id="lab-playpause" class="lab-chip active flex-1">PLAYING</button>
       </div>
 
-      <div class="grid grid-cols-2 gap-1.5" id="lab-buttons">
-        <button class="lab-chip active" data-anim="idle">IDLE</button>
-        <button class="lab-chip" data-anim="walk_fwd">WALK FWD</button>
-        <button class="lab-chip" data-anim="walk_back">WALK BACK</button>
-        <button class="lab-chip" data-anim="run">SPRINT RUN</button>
-        <button class="lab-chip" data-anim="strafe_l">STRAFE L</button>
-        <button class="lab-chip" data-anim="strafe_r">STRAFE R</button>
-        <button class="lab-chip" data-anim="combo">4-HIT COMBO</button>
-        <button class="lab-chip" data-anim="parry">PARRY</button>
-        <button class="lab-chip" data-anim="iaijutsu">IAIJUTSU</button>
-        <button class="lab-chip" data-anim="dash">DASH</button>
-        <button class="lab-chip" data-anim="execute">EXECUTION</button>
-        <button class="lab-chip" data-anim="boss_slam">BOSS SLAM</button>
-        <button class="lab-chip" data-anim="enemy_slash">NPC SLASH</button>
-        <button class="lab-chip" data-anim="enemy_thrust">NPC THRUST</button>
-        <button class="lab-chip" data-anim="enemy_sweep">NPC SWEEP</button>
-        <button class="lab-chip" data-anim="hurt">HURT FLINCH</button>
-        <button class="lab-chip col-span-2" data-anim="death">COLLAPSE</button>
+      <div class="grid grid-cols-3 gap-1 mb-2" id="lab-cams">
+        <button class="lab-chip !py-1 !text-[9px]" data-cam="front">FRONT</button>
+        <button class="lab-chip !py-1 !text-[9px]" data-cam="side">SIDE</button>
+        <button class="lab-chip !py-1 !text-[9px]" data-cam="back">BACK</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1" id="lab-buttons">
+        <button class="lab-chip active !py-1.5" data-anim="idle">IDLE</button>
+        <button class="lab-chip !py-1.5" data-anim="battle_ready">BATTLE RDY</button>
+        <button class="lab-chip !py-1.5" data-anim="walk_fwd">WALK FWD</button>
+        <button class="lab-chip !py-1.5" data-anim="walk_back">WALK BACK</button>
+        <button class="lab-chip !py-1.5" data-anim="run">SPRINT RUN</button>
+        <button class="lab-chip !py-1.5" data-anim="strafe_l">STRAFE L</button>
+        <button class="lab-chip !py-1.5" data-anim="strafe_r">STRAFE R</button>
+        <button class="lab-chip !py-1.5" data-anim="backstep">BACKSTEP</button>
+        <button class="lab-chip !py-1.5" data-anim="dash">DASH</button>
+        <button class="lab-chip !py-1.5" data-anim="combo">4-HIT COMBO</button>
+        <button class="lab-chip !py-1.5" data-anim="parry">PARRY</button>
+        <button class="lab-chip !py-1.5" data-anim="deflect">DEFLECT</button>
+        <button class="lab-chip !py-1.5" data-anim="riposte">RIPOSTE</button>
+        <button class="lab-chip !py-1.5" data-anim="guard_break">GUARD BRK</button>
+        <button class="lab-chip !py-1.5" data-anim="iaijutsu">IAIJUTSU</button>
+        <button class="lab-chip !py-1.5" data-anim="execute">EXECUTION</button>
+        <button class="lab-chip !py-1.5" data-anim="chiburi">CHIBURI</button>
+        <button class="lab-chip !py-1.5" data-anim="boss_slam">BOSS SLAM</button>
+        <button class="lab-chip !py-1.5" data-anim="enemy_slash">NPC SLASH</button>
+        <button class="lab-chip !py-1.5" data-anim="enemy_thrust">NPC THRUST</button>
+        <button class="lab-chip !py-1.5" data-anim="enemy_sweep">NPC SWEEP</button>
+        <button class="lab-chip !py-1.5" data-anim="hurt">HURT FLINCH</button>
+        <button class="lab-chip col-span-2 !py-1.5" data-anim="death">COLLAPSE</button>
       </div>
     </div>
 
-    <div class="mt-2.5 pt-2 border-t border-white/10 text-[9px] text-slate-300 space-y-0.5 leading-snug">
+    <div class="mt-2 pt-2 border-t border-white/10 text-[9px] text-slate-300 space-y-0.5 leading-snug">
       <div><span class="text-emerald-400 font-bold">+Z Front:</span> Face, toes & chest plates</div>
       <div><span class="text-rose-400 font-bold">-Z Back:</span> Scarf, ponytail & backplate</div>
       <div><span class="text-sky-400 font-bold">Grid:</span> Scrolls at ground speed to verify zero foot-sliding</div>
@@ -427,7 +447,7 @@
       </div>
 
       <p class="mt-3 text-[9px] sm:text-[10px] text-slate-300/75 tracking-wide hidden sm:block">
-        WASD Move • Q/Tab Lock-On • J/L-Click Slash • K/R-Click Parry • Space/Shift Dash • L/E Iaijutsu • F Exec
+        WASD Move • Q/Tab Lock-On • J/L-Click Slash • K/R-Click Parry • Space/Shift Dash • L/E Iaijutsu • F Exec • M BGM
       </p>
     </div>
   </div>
@@ -476,23 +496,243 @@
     import * as THREE from 'three';
 
     // =========================================================================
-    // 1. WEB AUDIO FOLEY ENGINE
+    // 1. WEB AUDIO FOLEY & ADAPTIVE JAPANESE SAMURAI BGM ENGINE
     // =========================================================================
     const Sound = {
-      ctx: null, muted: false, noiseBuf: null, windGain: null,
+      ctx: null, muted: false, bgmEnabled: true, noiseBuf: null, windGain: null,
+      musicGain: null, echoIn: null, droneGain: null, droneOscA: null, droneOscB: null,
+      musicTimer: null, nextNoteTime: 0, musicStep: 0, musicMode: 'calm',
+      // In-sen / Hirajoshi pentatonic frequencies in D
+      kotoScale: [293.66, 311.13, 392.0, 440.0, 466.16, 587.33, 622.25, 783.99, 880.0],
+      fluteScale: [587.33, 622.25, 783.99, 880.0, 932.33, 1174.66],
+      bassScale: [146.83, 155.56, 196.0, 220.0, 116.54, 130.81],
+
       unlock() {
         if (!this.ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return;
           this.ctx = new AC();
-          const len = this.ctx.sampleRate * 1.2;
+          const len = this.ctx.sampleRate * 1.4;
           this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
           const d = this.noiseBuf.getChannelData(0);
           for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+          this.initMusicBus();
           this.startWind();
+          this.startMusic();
         }
         if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       },
+
+      initMusicBus() {
+        if (!this.ctx || this.musicGain) return;
+        this.musicGain = this.ctx.createGain();
+        this.musicGain.gain.value = (this.muted || !this.bgmEnabled) ? 0 : 0.34;
+        this.musicGain.connect(this.ctx.destination);
+
+        // Warm courtyard delay/echo bus for koto & shakuhachi
+        this.echoIn = this.ctx.createGain();
+        this.echoIn.gain.value = 0.7;
+        const delay = this.ctx.createDelay(0.6);
+        delay.delayTime.value = 0.34;
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = 1750;
+        const fb = this.ctx.createGain();
+        fb.gain.value = 0.38;
+        const wet = this.ctx.createGain();
+        wet.gain.value = 0.42;
+
+        this.echoIn.connect(delay);
+        delay.connect(lp);
+        lp.connect(fb);
+        fb.connect(delay);
+        lp.connect(wet);
+        wet.connect(this.musicGain);
+
+        // Subtle dark atmospheric drone (D2 + A2)
+        const dFilter = this.ctx.createBiquadFilter();
+        dFilter.type = 'lowpass'; dFilter.frequency.value = 190; dFilter.Q.value = 1.4;
+        this.droneGain = this.ctx.createGain();
+        this.droneGain.gain.value = 0.085;
+        this.droneOscA = this.ctx.createOscillator();
+        this.droneOscA.type = 'sawtooth'; this.droneOscA.frequency.value = 73.42; // D2
+        this.droneOscB = this.ctx.createOscillator();
+        this.droneOscB.type = 'triangle'; this.droneOscB.frequency.value = 110.0; // A2
+        this.droneOscA.connect(dFilter);
+        this.droneOscB.connect(dFilter);
+        dFilter.connect(this.droneGain);
+        this.droneGain.connect(this.musicGain);
+        this.droneOscA.start();
+        this.droneOscB.start();
+      },
+
+      setMusicMode(mode) {
+        if (this.musicMode === mode) return;
+        this.musicMode = mode;
+        if (!this.ctx || !this.droneGain || !this.musicGain) return;
+        const t = this.ctx.currentTime;
+        const targetVol = (this.muted || !this.bgmEnabled) ? 0 : (mode === 'defeat' ? 0.14 : mode === 'boss' ? 0.40 : mode === 'combat' ? 0.36 : 0.28);
+        this.musicGain.gain.setTargetAtTime(targetVol, t, 0.28);
+        this.droneGain.gain.setTargetAtTime(mode === 'boss' ? 0.14 : mode === 'combat' ? 0.10 : mode === 'defeat' ? 0.04 : 0.075, t, 0.45);
+        this.droneOscB?.frequency.setTargetAtTime(mode === 'boss' ? 77.78 : 110.0, t, 0.6); // D2 + Eb2 dissonance on boss!
+      },
+
+      startMusic() {
+        if (!this.ctx || this.musicTimer) return;
+        this.nextNoteTime = this.ctx.currentTime + 0.1;
+        this.musicStep = 0;
+        this.musicTimer = setInterval(() => this.scheduleMusic(), 65);
+      },
+
+      scheduleMusic() {
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const lookAhead = 0.2;
+        while (this.nextNoteTime < this.ctx.currentTime + lookAhead) {
+          const mode = this.musicMode;
+          const bpm = mode === 'boss' ? 126 : mode === 'combat' ? 102 : 68;
+          const stepDur = 60 / bpm / 2; // eighth-note grid
+          if (!this.muted && this.bgmEnabled && mode !== 'defeat') {
+            this.playMusicStep(this.musicStep, this.nextNoteTime, mode, stepDur);
+          }
+          this.nextNoteTime += stepDur;
+          this.musicStep = (this.musicStep + 1) % 32;
+        }
+      },
+
+      playMusicStep(step, t, mode, stepDur) {
+        if (mode === 'calm') {
+          // Spacious moonlit koto arpeggio + haunting shakuhachi breath
+          const kotoNotes = { 0: 0, 4: 2, 7: 3, 12: 4, 16: 0, 20: 1, 24: 5, 28: 3 };
+          if (kotoNotes[step] !== undefined) this.playKoto(this.kotoScale[kotoNotes[step]], t, 0.18, 1.35);
+          if (step === 2) this.playShakuhachi(this.fluteScale[0], t, 2.2, 0.085);
+          if (step === 18) this.playShakuhachi(this.fluteScale[2], t, 2.4, 0.075);
+          if (step === 0 || step === 16) this.playTaikoHit(t, 0.13, 86, 0.9);
+          return;
+        }
+
+        const isBoss = mode === 'boss';
+        // War drum groove: deep o-daiko + driving shime-daiko syncopation
+        const oDaiko = isBoss ? [0, 3, 6, 8, 12, 16, 19, 22, 24, 28, 30] : [0, 6, 8, 16, 22, 24];
+        const shime = isBoss ? [2, 4, 7, 10, 14, 15, 18, 20, 23, 26, 29, 31] : [2, 4, 10, 12, 14, 18, 20, 26, 28, 30];
+        if (oDaiko.includes(step)) this.playTaikoHit(t, (step % 8 === 0) ? (isBoss ? 0.34 : 0.27) : (isBoss ? 0.24 : 0.18), isBoss ? 104 : 112, 0.58);
+        if (shime.includes(step)) this.playShime(t, isBoss ? 0.13 : 0.095);
+        if ((isBoss && (step === 15 || step === 31)) || (!isBoss && step === 28)) this.playHyoshigi(t, isBoss ? 0.11 : 0.075);
+
+        // Shamisen rhythmic riff ostinato
+        const riff = isBoss
+          ? [0, -1, 0, 1, 0, -1, 2, 1, 0, -1, 3, 2, 1, 0, 4, -1]
+          : [0, -1, -1, 0, 2, -1, 1, -1, 0, -1, 3, -1, 2, -1, 1, 0];
+        const ri = riff[step % 16];
+        if (ri >= 0) this.playShamisen(this.bassScale[ri], t, isBoss ? 0.16 : 0.125, stepDur * 1.4);
+
+        // Koto upper accents
+        const lead = isBoss
+          ? { 0: 5, 4: 6, 8: 8, 10: 7, 14: 6, 16: 5, 20: 4, 24: 7, 26: 6, 28: 5, 30: 3 }
+          : { 0: 3, 6: 4, 12: 5, 16: 3, 22: 2, 26: 1, 30: 0 };
+        if (lead[step] !== undefined) this.playKoto(this.kotoScale[lead[step]], t, isBoss ? 0.17 : 0.14, 0.72);
+
+        // Shakuhachi melodic cries
+        if (step === 0) this.playShakuhachi(this.fluteScale[isBoss ? 1 : 0], t, stepDur * 6.5, isBoss ? 0.11 : 0.085);
+        if (step === 16) this.playShakuhachi(this.fluteScale[isBoss ? 4 : 3], t, stepDur * 5.8, isBoss ? 0.105 : 0.08);
+        if (isBoss && step === 26) this.playShakuhachi(this.fluteScale[5], t, stepDur * 4.5, 0.095);
+      },
+
+      playKoto(freq, t, vol = 0.16, dur = 0.9) {
+        const o = this.ctx.createOscillator();
+        const o2 = this.ctx.createOscillator();
+        const f = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(freq, t);
+        o2.type = 'sawtooth'; o2.frequency.setValueAtTime(freq * 2, t);
+        f.type = 'lowpass';
+        f.frequency.setValueAtTime(freq * 6, t);
+        f.frequency.exponentialRampToValueAtTime(Math.max(260, freq * 1.4), t + dur * 0.65);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.009);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+        o.connect(f);
+        const o2g = this.ctx.createGain(); o2g.gain.value = 0.22;
+        o2.connect(o2g); o2g.connect(f);
+        f.connect(g);
+        g.connect(this.musicGain);
+        g.connect(this.echoIn);
+        o.start(t); o2.start(t);
+        o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+      },
+
+      playShamisen(freq, t, vol = 0.13, dur = 0.28) {
+        const o = this.ctx.createOscillator();
+        const f = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(freq * 1.03, t);
+        o.frequency.exponentialRampToValueAtTime(freq, t + 0.045);
+        f.type = 'bandpass'; f.frequency.setValueAtTime(freq * 3.2, t); f.Q.value = 2.0;
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(f).connect(g).connect(this.musicGain);
+        o.start(t); o.stop(t + dur + 0.03);
+      },
+
+      playShakuhachi(freq, t, dur = 1.6, vol = 0.09) {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        const nSrc = this.ctx.createBufferSource(); nSrc.buffer = this.noiseBuf;
+        const nFilt = this.ctx.createBiquadFilter();
+        nFilt.type = 'bandpass'; nFilt.frequency.setValueAtTime(freq * 1.4, t); nFilt.Q.value = 4.2;
+        const nGain = this.ctx.createGain(); nGain.gain.value = 0.18;
+
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq * 0.94, t);
+        o.frequency.exponentialRampToValueAtTime(freq, t + 0.14);
+        const lfo = this.ctx.createOscillator(); const lfoG = this.ctx.createGain();
+        lfo.frequency.value = 5.2; lfoG.gain.value = freq * 0.009;
+        lfo.connect(lfoG).connect(o.frequency);
+
+        g.gain.setValueAtTime(0.0008, t);
+        g.gain.linearRampToValueAtTime(vol, t + Math.min(0.28, dur * 0.25));
+        g.gain.setValueAtTime(vol * 0.85, t + dur * 0.7);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+
+        o.connect(g);
+        nSrc.connect(nFilt).connect(nGain).connect(g);
+        g.connect(this.musicGain);
+        g.connect(this.echoIn);
+        o.start(t); lfo.start(t); nSrc.start(t);
+        o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05); nSrc.stop(t + dur + 0.05);
+      },
+
+      playTaikoHit(t, vol = 0.25, pitch = 108, dur = 0.56) {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(pitch, t);
+        o.frequency.exponentialRampToValueAtTime(38, t + dur * 0.72);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g).connect(this.musicGain);
+        o.start(t); o.stop(t + dur + 0.04);
+      },
+
+      playShime(t, vol = 0.1) {
+        const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(760, t); f.Q.value = 3.0;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
+        src.connect(f).connect(g).connect(this.musicGain);
+        src.start(t); src.stop(t + 0.1);
+      },
+
+      playHyoshigi(t, vol = 0.09) {
+        const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+        o.type = 'square'; o.frequency.setValueAtTime(2150, t); o.frequency.exponentialRampToValueAtTime(1620, t + 0.04);
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2100; f.Q.value = 6.0;
+        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+        o.connect(f).connect(g).connect(this.musicGain);
+        o.start(t); o.stop(t + 0.07);
+      },
+
       startWind() {
         if (!this.ctx || !this.noiseBuf || this.windGain) return;
         const src = this.ctx.createBufferSource();
@@ -500,16 +740,38 @@
         const f = this.ctx.createBiquadFilter();
         f.type = 'bandpass'; f.frequency.value = 340; f.Q.value = 0.8;
         this.windGain = this.ctx.createGain();
-        this.windGain.gain.value = this.muted ? 0 : 0.022;
+        this.windGain.gain.value = this.muted ? 0 : 0.018;
         src.connect(f).connect(this.windGain).connect(this.ctx.destination);
         src.start();
       },
+
       setMuted(m) {
         this.muted = m;
-        if (this.windGain && this.ctx) this.windGain.gain.setTargetAtTime(m ? 0 : 0.022, this.ctx.currentTime, 0.15);
+        if (this.ctx) {
+          const t = this.ctx.currentTime;
+          if (this.windGain) this.windGain.gain.setTargetAtTime(m ? 0 : 0.018, t, 0.15);
+          if (this.musicGain) {
+            const target = (m || !this.bgmEnabled) ? 0 : (this.musicMode === 'boss' ? 0.40 : this.musicMode === 'combat' ? 0.36 : 0.28);
+            this.musicGain.gain.setTargetAtTime(target, t, 0.15);
+          }
+        }
         document.getElementById('icon-sound-on').classList.toggle('hidden-el', m);
         document.getElementById('icon-sound-off').classList.toggle('hidden-el', !m);
       },
+
+      toggleBgm() {
+        this.bgmEnabled = !this.bgmEnabled;
+        if (this.ctx && this.musicGain) {
+          const target = (!this.bgmEnabled || this.muted) ? 0 : (this.musicMode === 'boss' ? 0.40 : this.musicMode === 'combat' ? 0.36 : 0.28);
+          this.musicGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.18);
+        }
+        const btn = document.getElementById('btn-bgm');
+        if (btn) {
+          btn.classList.toggle('active', this.bgmEnabled);
+          btn.textContent = this.bgmEnabled ? 'BGM' : 'NO BGM';
+        }
+      },
+
       slash(combo = 1) {
         if (this.muted || !this.ctx || !this.noiseBuf) return;
         const t = this.ctx.currentTime;
@@ -614,10 +876,10 @@
 
     const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 180);
 
-    const hemiLight = new THREE.HemisphereLight(0x7c8db8, 0x301b28, 0.96);
+    const hemiLight = new THREE.HemisphereLight(0x8fa6d4, 0x3a2030, 1.12);
     scene.add(hemiLight);
 
-    const moonLight = new THREE.DirectionalLight(0xffd7c9, 2.35);
+    const moonLight = new THREE.DirectionalLight(0xffe0d3, 2.45);
     moonLight.position.set(-14, 24, -20);
     moonLight.castShadow = true;
     moonLight.shadow.mapSize.set(1024, 1024);
@@ -629,7 +891,7 @@
     moonLight.shadow.bias = -0.0005;
     scene.add(moonLight);
 
-    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.9);
+    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 1.3);
     rimLight.position.set(15, 9, 16);
     scene.add(rimLight);
 
@@ -819,7 +1081,9 @@
       g.rotation.y = angle + Math.PI;
       scene.add(g);
     }
-    buildTorii(0); buildTorii(Math.PI);
+    buildTorii(Math.PI);
+    buildTorii(Math.PI * 0.5);
+    buildTorii(-Math.PI * 0.5);
 
     const stoneMat = new THREE.MeshStandardMaterial({ color: 0x525262, roughness: 0.88 });
     const emberMat = new THREE.MeshBasicMaterial({ color: 0xffb347 });
@@ -881,10 +1145,10 @@
     const _trailDir = new THREE.Vector3();
 
     class BladeTrail {
-      constructor(maxSamples = 48, color = 0xbae6fd) {
-        this.maxSamples = maxSamples;
-        this.maxAge = 0.16;
-        this.fadeTime = 0.14;
+      constructor(maxSamples = 64, color = 0xbae6fd) {
+        this.maxSamples = Math.max(64, maxSamples);
+        this.maxAge = 0.24;
+        this.fadeTime = 0.20;
         this.samples = []; // newest at index 0: { base, tip, age }
         this.color = new THREE.Color(color);
         this.white = new THREE.Color(0xffffff);
@@ -893,10 +1157,10 @@
         this.opacity = 0;
 
         const geo = new THREE.BufferGeometry();
-        this.positions = new Float32Array(maxSamples * 2 * 3);
-        this.colors = new Float32Array(maxSamples * 2 * 3);
+        this.positions = new Float32Array(this.maxSamples * 2 * 3);
+        this.colors = new Float32Array(this.maxSamples * 2 * 3);
         const indices = [];
-        for (let i = 0; i < maxSamples - 1; i++) {
+        for (let i = 0; i < this.maxSamples - 1; i++) {
           const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
           indices.push(a, b, c, b, d, c);
         }
@@ -935,12 +1199,12 @@
           // Clear if blade warped/teleported so light never stretches across the arena
           if (tipDist > 4.2) {
             this.samples.length = 0;
-          } else if (tipDist < 0.015 && baseDist < 0.015) {
+          } else if (tipDist < 0.012 && baseDist < 0.012) {
             prev.age = 0;
             return;
           } else {
-            // Subdivide wide swings along a circular arc to prevent jagged chords
-            const steps = Math.min(5, Math.floor(tipDist / 0.22));
+            // Fine circular-arc subdivision eliminates jagged chords on fast swings
+            const steps = Math.min(8, Math.floor(tipDist / 0.14));
             if (steps > 1) {
               const bladeLen = (prev.base.distanceTo(prev.tip) + baseW.distanceTo(tipW)) * 0.5;
               for (let s = 1; s < steps; s++) {
@@ -1350,10 +1614,24 @@
     // =========================================================================
     // 7. MATHEMATICALLY VERIFIED GAIT & COMBAT ANIMATION CONTROLLER
     // =========================================================================
+    // Easing utilities for silky anticipation, snap & follow-through
+    const easeOutCubic = x => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+    const easeInCubic = x => Math.pow(clamp(x, 0, 1), 3);
+    const easeInOutCubic = x => { const v = clamp(x, 0, 1); return v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2; };
+    const easeOutBackSoft = x => { const v = clamp(x, 0, 1); const c = 1.15; return 1 + (c + 1) * Math.pow(v - 1, 3) + c * Math.pow(v - 1, 2); };
+    const smoothstep = x => { const v = clamp(x, 0, 1); return v * v * (3 - 2 * v); };
+    const lerp = (a, b, f) => a + (b - a) * f;
+
     function applyPose(rig, animName, t, dt, speed = 0, windTime = 0) {
-      const isAttack = ['slash1', 'slash2', 'slash3', 'slash4', 'iaijutsu', 'execute', 'boss_slam', 'strike', 'enemy_slash', 'enemy_thrust', 'enemy_sweep', 'hurt'].includes(animName);
-      const k = dt <= 0 ? 0 : Math.min(1, dt * (isAttack ? 26 : 15));
-      const breath = Math.sin(windTime * 2.1) * 0.025;
+      const isAttack = [
+        'slash1', 'slash2', 'slash3', 'slash4', 'riposte', 'iaijutsu', 'execute',
+        'boss_slam', 'strike', 'enemy_slash', 'enemy_thrust', 'enemy_sweep',
+        'deflect', 'hurt', 'guard_break', 'chiburi'
+      ].includes(animName);
+      const isLocomotion = ['walk_fwd', 'walk_back', 'run', 'strafe_l', 'strafe_r', 'dash', 'backstep'].includes(animName);
+      // Frame-rate independent exponential damping for silky motion at 30/60/120/144 Hz
+      const k = dt <= 0 ? 0 : (1 - Math.exp(-(isAttack ? 22 : isLocomotion ? 14.5 : 11) * dt));
+      const breath = Math.sin(windTime * 2.1) * 0.024;
       let trailActive = false;
       let trailColor = null;
       let directHipRot = false;
@@ -1362,7 +1640,7 @@
       let hipX = 0, hipY = 0.94, hipZ = 0;
       let hipRx = 0, hipRy = 0, hipRz = 0;
       let spRx = 0.06, spRy = 0;
-      let chRx = breath, chRy = 0;
+      let chRx = breath, chRy = 0, chRz = 0;
       let hdRx = -0.02, hdRy = 0;
 
       // Arms (upperArm.rx < 0 = FORWARD +Z, forearm.rx <= 0 = bend elbow FORWARD +Z)
@@ -1376,12 +1654,47 @@
       rig.setSheathed(false);
 
       if (animName === 'idle') {
-        hipY = 0.92 + breath * 0.2;
-        chRy = 0.18;
-        uARx = -0.42; uARy = 0.22; uARz = -0.22; fARx = -0.48;
-        uALx = -0.52; uALy = -0.35; uALz = 0.2; fALx = -0.78;
-        thLx = -0.18; shLx = 0.28; ftLx = -0.1;
-        thRx = 0.16; shRx = 0.24; ftRx = -0.12;
+        const sway = Math.sin(windTime * 1.15) * 0.028;
+        hipY = 0.91 + breath * 0.24;
+        hipRz = sway * 0.35;
+        chRy = 0.20 + sway * 0.8;
+        hdRy = -0.14 - sway * 0.5;
+        uARx = -0.46 + breath * 0.6; uARy = 0.24; uARz = -0.22; fARx = -0.52;
+        uALx = -0.56 + breath * 0.4; uALy = -0.36; uALz = 0.18; fALx = -0.82;
+        thLx = -0.20; shLx = 0.32; ftLx = -0.11;
+        thRx = 0.17; shRx = 0.26; ftRx = -0.12;
+        tasFlare = 0.21;
+      } else if (animName === 'battle_ready') { // Menacing draw / samurai salute stance
+        const p = clamp(t / 1.05, 0, 1);
+        if (p < 0.35) {
+          const e = smoothstep(p / 0.35);
+          rig.setSheathed(true);
+          hipY = lerp(0.92, 0.78, e); spRx = lerp(0.06, 0.22, e);
+          hipRy = lerp(0, 0.34, e); chRy = lerp(0.18, 0.38, e); hdRx = 0.12 * e;
+          uARx = lerp(-0.42, -0.56, e); uARy = lerp(0.22, -0.48, e); fARx = lerp(-0.48, -0.95, e);
+          uALx = -0.58; uALy = -0.34; fALx = -0.8;
+          thLx = -0.34; shLx = 0.52; thRx = 0.26; shRx = 0.34;
+          tasFlare = lerp(0.2, 0.36, e);
+        } else if (p < 0.72) {
+          const e = easeOutBackSoft((p - 0.35) / 0.37);
+          rig.setSheathed(false);
+          trailActive = p > 0.38 && p < 0.66;
+          trailColor = rig.role === 'boss' ? 0xfbbf24 : rig.role === 'player' ? 0xbae6fd : 0xf87171;
+          hipY = lerp(0.78, 0.86, e); spRx = lerp(0.22, 0.12, e);
+          hipRy = lerp(0.34, -0.18, e); chRy = lerp(0.38, -0.22, e); hdRx = -0.06;
+          uARx = lerp(-0.56, -1.35, e); uARy = lerp(-0.48, 0.32, e); uARz = -0.28; fARx = lerp(-0.95, -0.42, e);
+          uALx = lerp(-0.58, -1.05, e); uALy = lerp(-0.34, 0.28, e); fALx = -0.68;
+          thLx = -0.36; shLx = 0.5; thRx = 0.28; shRx = 0.32;
+          tasFlare = 0.44;
+        } else {
+          const s = smoothstep((p - 0.72) / 0.28);
+          hipY = lerp(0.86, 0.90, s); spRx = 0.10;
+          hipRy = lerp(-0.18, 0.08, s); chRy = lerp(-0.22, 0.20, s); hdRy = -0.12;
+          uARx = lerp(-1.35, -0.58, s); uARy = lerp(0.32, 0.22, s); uARz = -0.24; fARx = -0.52;
+          uALx = lerp(-1.05, -0.66, s); uALy = lerp(0.28, -0.34, s); fALx = -0.78;
+          thLx = -0.24; shLx = 0.38; thRx = 0.2; shRx = 0.28;
+          tasFlare = 0.24;
+        }
       } else if (animName === 'walk_fwd' || animName === 'run' || animName === 'walk_back') {
         const isSprint = animName === 'run';
         const isBack = animName === 'walk_back';
@@ -1390,281 +1703,439 @@
         const tL = p;
         const tR = p + Math.PI;
 
-        const strideAmp = isSprint ? 0.84 : isBack ? 0.40 : 0.56;
+        const strideAmp = isSprint ? 0.86 : isBack ? 0.42 : 0.58;
         const crouchBias = isSprint ? 0.12 : isBack ? 0.10 : 0.06;
         const baseKnee = isSprint ? 0.18 : isBack ? 0.18 : 0.12;
-        const swingKneeBend = isSprint ? 1.15 : isBack ? 0.58 : 0.72;
-        const bobAmp = isSprint ? 0.055 : 0.032;
-        const crouchDrop = isSprint ? 0.08 : isBack ? 0.06 : 0.03;
+        const swingKneeBend = isSprint ? 1.18 : isBack ? 0.60 : 0.74;
+        const bobAmp = isSprint ? 0.056 : 0.034;
+        const crouchDrop = isSprint ? 0.085 : isBack ? 0.06 : 0.032;
 
-        // VERIFIED THIGH: -sin(t) -> MAX FORWARD (+Z) at t = PI/2, MAX BACK (-Z) at t = 3PI/2
+        // Thigh: -sin(t) -> MAX FORWARD (+Z) at t = PI/2, MAX BACK (-Z) at t = 3PI/2
         thLx = -Math.sin(tL) * strideAmp - crouchBias;
         thRx = -Math.sin(tR) * strideAmp - crouchBias;
 
-        // VERIFIED SHIN: ALWAYS >= 0 (bends knee BACKWARD toward -Z only)
+        // Shin: ALWAYS >= 0 (bends knee BACKWARD toward -Z only)
         const kneeLiftL = Math.max(0, Math.cos(tL));
         const kneeLiftR = Math.max(0, Math.cos(tR));
         shLx = baseKnee + kneeLiftL * swingKneeBend;
         shRx = baseKnee + kneeLiftR * swingKneeBend;
 
-        // VERIFIED FOOT: heel strike tilts toes UP (<0), push-off points toes DOWN (>0)
-        ftLx = clamp(-0.20 * Math.max(0, Math.sin(tL)) + 0.34 * Math.max(0, -Math.sin(tL)) - (thLx + shLx) * 0.22, -0.55, 0.55);
-        ftRx = clamp(-0.20 * Math.max(0, Math.sin(tR)) + 0.34 * Math.max(0, -Math.sin(tR)) - (thRx + shRx) * 0.22, -0.55, 0.55);
+        // Foot roll: heel strike tilts toes UP (<0), push-off points toes DOWN (>0)
+        ftLx = clamp(-0.22 * Math.max(0, Math.sin(tL)) + 0.36 * Math.max(0, -Math.sin(tL)) - (thLx + shLx) * 0.22, -0.55, 0.55);
+        ftRx = clamp(-0.22 * Math.max(0, Math.sin(tR)) + 0.36 * Math.max(0, -Math.sin(tR)) - (thRx + shRx) * 0.22, -0.55, 0.55);
 
-        // Hips bob highest at passing (p=0,PI), lowest at stride split (p=PI/2,3PI/2)
         hipY = 0.94 - crouchDrop + Math.cos(2 * p) * bobAmp;
-        // True counter-rotation
-        hipRy = -Math.sin(p) * (isBack ? 0.09 : 0.14);
-        chRy = Math.sin(p) * (isBack ? 0.12 : 0.18);
+        hipRy = -Math.sin(p) * (isBack ? 0.09 : 0.15);
+        hipRz = Math.cos(p) * (isSprint ? 0.032 : 0.018);
+        chRy = Math.sin(p) * (isBack ? 0.12 : 0.20);
+        chRz = -Math.cos(p) * (isSprint ? 0.03 : 0.016);
 
-        // Torso forward lean toward +Z (NEVER leans backward!)
-        spRx = isSprint ? 0.34 : isBack ? 0.08 : 0.16;
-        hdRx = -spRx * 0.55;
+        spRx = isSprint ? 0.36 : isBack ? 0.08 : 0.17;
+        hdRx = -spRx * 0.58;
 
         if (isBack) {
-          // Katana held defensively across front chest guard while stepping back
-          uARx = -0.95; uARy = -0.35; uARz = -0.2; fARx = -0.9;
-          uALx = -0.82; uALy = 0.35; uALz = 0.18; fALx = -0.95;
+          uARx = -0.96; uARy = -0.35; uARz = -0.20; fARx = -0.92;
+          uALx = -0.84; uALy = 0.34; uALz = 0.18; fALx = -0.96;
         } else if (isSprint) {
-          // Katana angled safely to right-rear side, left arm swings opposite leg
-          uARx = 0.38; uARy = -0.28; uARz = -0.35; fARx = -0.32;
-          uALx = -Math.sin(tR) * 0.58 - 0.15; fALx = -0.78;
+          uARx = 0.40 + Math.sin(tR) * 0.10; uARy = -0.28; uARz = -0.36; fARx = -0.34;
+          uALx = -Math.sin(tR) * 0.62 - 0.16; fALx = -0.82;
         } else {
-          // Natural walk arm swing opposite legs
-          uARx = -Math.sin(tL) * 0.25 - 0.18; fARx = -0.45;
-          uALx = -Math.sin(tR) * 0.42 - 0.1; fALx = -0.58;
+          uARx = -Math.sin(tL) * 0.28 - 0.20; fARx = -0.46;
+          uALx = -Math.sin(tR) * 0.44 - 0.12; fALx = -0.60;
         }
-        tasFlare = isSprint ? 0.42 : 0.28;
+        tasFlare = isSprint ? 0.46 : 0.30;
       } else if (animName === 'strafe_l' || animName === 'strafe_r') {
         const dir = animName === 'strafe_l' ? 1 : -1;
         const p = rig.gaitPhase;
         const s = Math.sin(p);
-        hipY = 0.86 + Math.abs(Math.cos(p)) * 0.04;
-        hipX = s * 0.07 * dir;
-        hipRz = 0.05 * dir;
+        hipY = 0.85 + Math.abs(Math.cos(p)) * 0.045;
+        hipX = s * 0.075 * dir;
+        hipRz = 0.055 * dir;
+        chRz = -0.045 * dir;
         spRx = 0.18;
-        thLx = -0.28; thLz = 0.14 + Math.max(0, s) * 0.24; shLx = 0.42; ftLx = -0.14;
-        thRx = -0.28; thRz = -0.14 - Math.max(0, -s) * 0.24; shRx = 0.42; ftRx = -0.14;
-        uARx = -0.88; uARy = -0.25; fARx = -0.85;
-        uALx = -0.72; uALy = 0.32; fALx = -0.9;
-        tasFlare = 0.36;
-      } else if (animName === 'slash1') { // Kesagiri
-        const p = Math.min(1, t / 0.28);
-        trailActive = p > 0.26 && p < 0.92;
-        if (p < 0.3) {
-          hipRy = 0.55; chRy = 0.65; spRx = -0.04;
-          uARx = -2.25; uARy = 0.5; uARz = -0.35; fARx = -0.35;
+        thLx = -0.30; thLz = 0.14 + Math.max(0, s) * 0.25; shLx = 0.44; ftLx = -0.14;
+        thRx = -0.30; thRz = -0.14 - Math.max(0, -s) * 0.25; shRx = 0.44; ftRx = -0.14;
+        uARx = -0.92; uARy = -0.25; fARx = -0.86;
+        uALx = -0.78; uALy = 0.32; fALx = -0.92;
+        tasFlare = 0.38;
+      } else if (animName === 'slash1') { // Smooth Kesagiri diagonal cleave (two-handed)
+        const p = clamp(t / 0.31, 0, 1);
+        trailActive = p > 0.22 && p < 0.88;
+        if (p < 0.28) {
+          const w = smoothstep(p / 0.28);
+          hipY = lerp(0.92, 0.86, w);
+          hipRy = lerp(0, 0.62, w); chRy = lerp(0.18, 0.72, w); spRx = lerp(0.06, -0.08, w);
+          uARx = lerp(-0.46, -2.32, w); uARy = lerp(0.22, 0.56, w); uARz = lerp(-0.22, -0.36, w); fARx = -0.34;
+          uALx = lerp(-0.56, -1.96, w); uALy = lerp(-0.36, -0.44, w); uALz = 0.22; fALx = -0.46;
+          thLx = lerp(-0.2, -0.32, w); shLx = lerp(0.32, 0.46, w);
+          thRx = lerp(0.17, 0.26, w); shRx = lerp(0.26, 0.34, w);
+          tasFlare = lerp(0.2, 0.36, w);
+        } else if (p < 0.76) {
+          const e = easeOutCubic((p - 0.28) / 0.48);
+          hipY = lerp(0.86, 0.76, e);
+          hipRy = lerp(0.62, -0.68, e); chRy = lerp(0.72, -0.82, e); spRx = lerp(-0.08, 0.30, e);
+          uARx = lerp(-2.32, -0.10, e); uARy = lerp(0.56, -0.74, e); uARz = lerp(-0.36, -0.12, e); fARx = lerp(-0.34, -0.16, e);
+          uALx = lerp(-1.96, -0.52, e); uALy = lerp(-0.44, 0.48, e); fALx = lerp(-0.46, -0.38, e);
+          thLx = lerp(-0.32, -0.58, e); shLx = lerp(0.46, 0.62, e);
+          thRx = lerp(0.26, 0.42, e); shRx = 0.30;
+          tasFlare = 0.56;
         } else {
-          const e = 1 - Math.pow(1 - (p - 0.3) / 0.7, 3);
-          hipRy = 0.55 - e * 1.15; chRy = 0.65 - e * 1.35; spRx = 0.26;
-          uARx = -2.25 + e * 2.1; uARy = 0.5 - e * 1.1; fARx = -0.2;
-          thLx = -0.5; shLx = 0.55; thRx = 0.36; shRx = 0.32; tasFlare = 0.5;
+          const r = smoothstep((p - 0.76) / 0.24);
+          hipY = lerp(0.76, 0.85, r);
+          hipRy = lerp(-0.68, -0.46, r); chRy = lerp(-0.82, -0.52, r); spRx = lerp(0.30, 0.16, r);
+          uARx = lerp(-0.10, -0.35, r); uARy = lerp(-0.74, -0.54, r); fARx = -0.24;
+          uALx = lerp(-0.52, -0.68, r); uALy = 0.36; fALx = -0.52;
+          thLx = -0.46; shLx = 0.52; thRx = 0.34; shRx = 0.30;
+          tasFlare = lerp(0.56, 0.36, r);
         }
-      } else if (animName === 'slash2') { // Gyakugesa
-        const p = Math.min(1, t / 0.28);
-        trailActive = p > 0.08 && p < 0.90;
-        const e = 1 - Math.pow(1 - p, 3);
-        hipRy = -0.55 + e * 1.15; chRy = -0.65 + e * 1.35; spRx = 0.18;
-        uARx = 0.1 - e * 2.25; uARy = -0.6 + e * 1.2; fARx = -0.25;
-        thLx = 0.32; thRx = -0.48; tasFlare = 0.48;
-      } else if (animName === 'slash3') { // Suihei 360 spin (direct euler avoids shortest-path slerp flip)
-        const p = Math.min(1, t / 0.38);
-        trailActive = p > 0.05 && p < 0.95;
+      } else if (animName === 'slash2') { // Smooth Gyakugesa rising cross-cut
+        const p = clamp(t / 0.31, 0, 1);
+        trailActive = p > 0.12 && p < 0.88;
+        if (p < 0.18) {
+          const w = smoothstep(p / 0.18);
+          hipY = lerp(0.84, 0.74, w);
+          hipRy = lerp(-0.46, -0.72, w); chRy = lerp(-0.52, -0.82, w); spRx = 0.22;
+          uARx = lerp(-0.35, 0.14, w); uARy = -0.76; uARz = -0.24; fARx = -0.32;
+          uALx = -0.44; uALy = 0.32; fALx = -0.48;
+          thLx = 0.28; thRx = -0.48; shRx = 0.54;
+        } else {
+          const e = easeOutCubic((p - 0.18) / 0.62);
+          const settle = p > 0.80 ? smoothstep((p - 0.80) / 0.20) : 0;
+          hipY = lerp(0.74, 0.86, e);
+          hipRy = lerp(-0.72, 0.64, e) - settle * 0.18;
+          chRy = lerp(-0.82, 0.76, e) - settle * 0.20;
+          spRx = lerp(0.22, 0.14, e);
+          uARx = lerp(0.14, -2.26, e) + settle * 0.35;
+          uARy = lerp(-0.76, 0.68, e); fARx = -0.24;
+          uALx = lerp(-0.44, -1.78, e); uALy = lerp(0.32, -0.48, e); fALx = -0.42;
+          thLx = lerp(0.28, -0.52, e); shLx = 0.54; thRx = lerp(-0.48, 0.38, e); shRx = 0.32;
+          tasFlare = 0.54;
+        }
+      } else if (animName === 'slash3') { // Silky 360° Suihei spin (direct euler prevents quaternion flip)
+        const p = clamp(t / 0.40, 0, 1);
+        trailActive = p > 0.06 && p < 0.92;
         trailColor = 0xf43f5e;
         directHipRot = true;
-        hipRy = p * Math.PI * 2;
-        spRx = 0.28; hipY = 0.80;
-        uARx = -1.32; uARy = 0.88; uARz = -0.82; fARx = -0.14;
-        uALx = -0.58; uALy = -0.32; fALx = -0.45;
-        thLx = -0.34; shLx = 0.48; thRx = 0.28; shRx = 0.34;
-        tasFlare = 0.72;
-      } else if (animName === 'slash4') { // Kabutowari leap slam
-        const p = Math.min(1, t / 0.55);
-        trailActive = p > 0.42 && p < 0.94;
+        const spinP = easeInOutCubic(p);
+        hipRy = spinP * Math.PI * 2;
+        hipY = 0.84 - Math.sin(p * Math.PI) * 0.12;
+        spRx = 0.28; chRy = Math.sin(p * Math.PI) * 0.36;
+        uARx = -1.34; uARy = 0.88; uARz = -0.84; fARx = -0.14;
+        uALx = -0.88; uALy = -0.45; uALz = 0.28; fALx = -0.48;
+        thLx = -0.40; shLx = 0.52; thRx = 0.32; shRx = 0.36;
+        tasFlare = 0.78;
+      } else if (animName === 'slash4') { // Kabutowari leaping overhead breaker
+        const p = clamp(t / 0.56, 0, 1);
         trailColor = 0xfbbf24;
-        if (p < 0.45) {
-          const j = p / 0.45;
-          hipY = 0.94 + Math.sin(j * Math.PI) * 1.1;
-          uARx = -2.55; uALx = -2.45; spRx = -0.18;
-          thLx = -0.6; shLx = 1.0; thRx = -0.42; shRx = 0.9;
+        if (p < 0.18) {
+          const c = easeOutCubic(p / 0.18);
+          hipY = lerp(0.92, 0.66, c); spRx = 0.28 * c;
+          uARx = lerp(-0.5, -1.9, c); uALx = lerp(-0.5, -1.8, c); fARx = -0.42; fALx = -0.45;
+          thLx = -0.58; shLx = 0.88; thRx = 0.36; shRx = 0.62;
+          tasFlare = 0.45;
+        } else if (p < 0.52) {
+          const j = (p - 0.18) / 0.34;
+          trailActive = j > 0.72;
+          hipY = 0.72 + Math.sin(j * Math.PI) * 1.25;
+          spRx = lerp(0.24, -0.22, Math.sin(j * Math.PI));
+          uARx = -2.66; uALx = -2.56; uARy = 0.12; uALy = -0.12; fARx = -0.22; fALx = -0.24;
+          thLx = -0.68; shLx = 1.08; thRx = -0.46; shRx = 0.96;
+          tasFlare = 0.78;
+        } else if (p < 0.74) {
+          const s = easeOutCubic((p - 0.52) / 0.22);
+          trailActive = true;
+          hipY = lerp(0.84, 0.62, s); spRx = lerp(-0.18, 0.50, s); hdRx = -0.24 * s;
+          uARx = lerp(-2.66, 0.04, s); uALx = lerp(-2.56, -0.14, s); fARx = -0.08; fALx = -0.14;
+          thLx = -0.82; shLx = 0.94; thRx = 0.54; shRx = 0.28;
+          tasFlare = 0.86;
         } else {
-          hipY = 0.72; spRx = 0.45;
-          uARx = -0.15; uALx = -0.25; fARx = -0.1;
-          thLx = -0.7; shLx = 0.82; thRx = 0.5; shRx = 0.28; tasFlare = 0.72;
+          const r = smoothstep((p - 0.74) / 0.26);
+          hipY = lerp(0.62, 0.84, r); spRx = lerp(0.50, 0.14, r); hdRx = -0.08;
+          uARx = lerp(0.04, -0.44, r); uALx = lerp(-0.14, -0.58, r); fARx = lerp(-0.08, -0.46, r); fALx = -0.64;
+          thLx = lerp(-0.82, -0.32, r); shLx = lerp(0.94, 0.44, r); thRx = lerp(0.54, 0.24, r);
+          tasFlare = lerp(0.86, 0.30, r);
         }
-      } else if (animName === 'execute') { // Dedicated Ninsatsu impale + cross-rip finisher
-        const p = Math.min(1, t / 0.68);
+      } else if (animName === 'riposte') { // Blistering gold-cyan counter-slash after perfect deflect!
+        const p = clamp(t / 0.34, 0, 1);
+        trailColor = 0x7dd3fc;
+        trailActive = p > 0.12 && p < 0.86;
+        if (p < 0.20) {
+          const w = easeOutCubic(p / 0.20);
+          hipY = lerp(0.88, 0.70, w); hipZ = -0.12 * w;
+          hipRy = 0.78 * w; chRy = 0.86 * w; spRx = 0.18;
+          uARx = -1.45; uARy = 0.72; uARz = -0.35; fARx = -0.38;
+          uALx = -1.15; uALy = -0.38; fALx = -0.52;
+          thLx = -0.54; shLx = 0.72; thRx = 0.42; shRx = 0.38;
+        } else {
+          const e = easeOutCubic((p - 0.20) / 0.56);
+          const r = p > 0.76 ? smoothstep((p - 0.76) / 0.24) : 0;
+          hipY = lerp(0.70, 0.86, r); hipZ = lerp(-0.12, 0.32, e) * (1 - r * 0.4);
+          hipRy = lerp(0.78, -0.96, e); chRy = lerp(0.86, -1.10, e); spRx = lerp(0.32, 0.14, r);
+          uARx = lerp(-1.45, -1.02, e); uARy = lerp(0.72, -1.18, e); uARz = -0.58 * e; fARx = -0.10;
+          uALx = -0.56; uALy = 0.48; fALx = -0.40;
+          thLx = -0.74; shLx = 0.78; thRx = 0.58; shRx = 0.24;
+          tasFlare = 0.82;
+        }
+      } else if (animName === 'deflect') { // Crisp upward clash deflection snap
+        const p = clamp(t / 0.28, 0, 1);
+        const snap = p < 0.22 ? easeOutBackSoft(p / 0.22) : 1 - smoothstep((p - 0.22) / 0.78) * 0.45;
+        trailActive = p > 0.04 && p < 0.52;
+        trailColor = 0xfef08a;
+        hipY = 0.84 - snap * 0.06; hipZ = -snap * 0.12;
+        hipRy = -0.34 * snap; chRy = -0.42 * snap; spRx = -0.12 * snap;
+        uARx = lerp(-1.6, -2.02, snap); uARy = -0.52; uARz = 0.62; fARx = -0.68;
+        uALx = lerp(-1.4, -1.78, snap); uALy = 0.38; uALz = -0.28; fALx = -0.74;
+        thLx = -0.48; shLx = 0.62; thRx = 0.38; shRx = 0.32;
+        tasFlare = 0.52;
+      } else if (animName === 'guard_break') { // Posture shattered recoil
+        const p = clamp(t / 0.72, 0, 1);
+        const shock = p < 0.28 ? easeOutCubic(p / 0.28) : 1 - easeInOutCubic((p - 0.28) / 0.72);
+        const wobble = Math.sin(p * Math.PI * 3.5) * 0.08 * shock;
+        hipY = 0.90 - shock * 0.22; hipZ = -shock * 0.24;
+        hipRz = wobble; spRx = -0.38 * shock; chRy = 0.46 * shock; hdRx = -0.34 * shock;
+        uARx = lerp(-0.4, 0.34, shock); uARz = lerp(-0.2, -0.92, shock); fARx = -0.26;
+        uALx = lerp(-0.4, 0.22, shock); uALz = lerp(0.2, 0.95, shock); fALx = -0.32;
+        thLx = -0.34; shLx = 0.64; thRx = 0.44; shRx = 0.52;
+        tasFlare = 0.56;
+      } else if (animName === 'execute') { // Ninsatsu impale + cross-rip + flourish
+        const p = clamp(t / 0.72, 0, 1);
         trailColor = 0xef4444;
         if (p < 0.28) {
-          const j = p / 0.28;
-          hipY = 0.76; spRx = 0.34; hipRy = 0.42 * j; chRy = 0.48 * j;
-          uARx = -1.25; uARy = -0.18; uARz = 0.08; fARx = -0.82 * (1 - j) - 0.12;
-          uALx = -0.95; uALy = 0.22; fALx = -0.65;
-          thLx = -0.62; shLx = 0.68; thRx = 0.48; shRx = 0.22;
-          trailActive = j > 0.5;
-        } else if (p < 0.56) {
-          const r = (p - 0.28) / 0.28;
-          const e = 1 - Math.pow(1 - r, 2.6);
+          const j = easeOutCubic(p / 0.28);
+          hipY = lerp(0.84, 0.72, j); hipZ = lerp(-0.08, 0.26, j);
+          spRx = 0.36; hipRy = 0.46 * j; chRy = 0.52 * j;
+          uARx = -1.32; uARy = -0.14; uARz = 0.06; fARx = lerp(-0.92, -0.08, j);
+          uALx = -0.98; uALy = 0.22; fALx = -0.62;
+          thLx = -0.68; shLx = 0.74; thRx = 0.52; shRx = 0.22;
+          trailActive = j > 0.35;
+          tasFlare = 0.62;
+        } else if (p < 0.60) {
+          const e = easeOutCubic((p - 0.28) / 0.32);
           trailActive = true;
-          hipY = 0.72 + e * 0.08; hipZ = 0.18 * (1 - e);
-          hipRy = 0.42 - e * 1.48; chRy = 0.48 - e * 1.56; spRx = 0.26;
-          uARx = -1.52 + e * 0.52; uARy = -0.18 + e * 1.45; uARz = -0.65 * e; fARx = -0.12;
-          uALx = -0.35; uALy = -0.5; fALx = -0.35;
-          thLx = -0.52; shLx = 0.54; thRx = 0.44; shRx = 0.36;
-          tasFlare = 0.76;
+          hipY = lerp(0.72, 0.80, e); hipZ = lerp(0.26, 0.04, e);
+          hipRy = lerp(0.46, -1.16, e); chRy = lerp(0.52, -1.26, e); spRx = 0.26;
+          uARx = lerp(-1.54, -0.98, e); uARy = lerp(-0.14, 1.38, e); uARz = -0.70 * e; fARx = -0.10;
+          uALx = -0.42; uALy = -0.48; fALx = -0.36;
+          thLx = -0.56; shLx = 0.58; thRx = 0.46; shRx = 0.34;
+          tasFlare = 0.82;
         } else {
-          const f = (p - 0.56) / 0.44;
-          hipY = 0.8 + f * 0.12; hipRy = -1.06 + f * 0.78; chRy = -1.08 + f * 0.86;
-          spRx = 0.12;
-          uARx = -0.55; uARy = 0.65 - f * 0.42; fARx = -0.38;
-          uALx = -0.45; uALy = -0.32; fALx = -0.65;
-          tasFlare = 0.42;
+          const f = smoothstep((p - 0.60) / 0.40);
+          hipY = lerp(0.80, 0.92, f); hipRy = lerp(-1.16, -0.22, f); chRy = lerp(-1.26, -0.12, f);
+          spRx = lerp(0.26, 0.10, f);
+          uARx = lerp(-0.98, -0.50, f); uARy = lerp(1.38, 0.24, f); fARx = -0.42;
+          uALx = -0.50; uALy = -0.32; fALx = -0.68;
+          tasFlare = lerp(0.82, 0.34, f);
         }
-      } else if (animName === 'boss_slam') { // Dedicated Kuroda towering leap + shockwave slam
-        const p = Math.min(1, t / 0.92);
-        trailColor = 0xf97316;
-        if (p < 0.34) {
-          const c = p / 0.34;
-          hipY = 0.94 - c * 0.24; spRx = -0.22 * c; chRy = 0.35 * c;
-          uARx = -0.6 - c * 2.15; uALx = -0.5 - c * 2.05; fARx = -0.32; fALx = -0.36;
-          thLx = -0.52; shLx = 0.78; thRx = 0.32; shRx = 0.56;
-          tasFlare = 0.5;
-        } else if (p < 0.68) {
-          const j = (p - 0.34) / 0.34;
-          hipY = 0.7 + Math.sin(j * Math.PI) * 1.65;
-          spRx = -0.26 + j * 0.34; chRy = 0.35 - j * 0.35;
-          uARx = -2.75 + j * 0.28; uALx = -2.55 + j * 0.25; fARx = -0.2; fALx = -0.24;
-          thLx = -0.68; shLx = 1.15; thRx = -0.45; shRx = 1.05;
-          trailActive = j > 0.65;
-          tasFlare = 0.78;
+      } else if (animName === 'chiburi') { // Iconic samurai blood-flick off blade + zanshin settle!
+        const p = clamp(t / 1.25, 0, 1);
+        trailColor = 0xf43f5e;
+        if (p < 0.30) {
+          const e = smoothstep(p / 0.30);
+          hipY = lerp(0.86, 0.90, e); hipRy = lerp(0, 0.28, e); chRy = lerp(0.18, 0.36, e);
+          uARx = lerp(-0.5, -1.05, e); uARy = lerp(0.2, -0.52, e); uARz = -0.18; fARx = -0.68;
+          uALx = -0.58; uALy = -0.34; fALx = -0.78;
+        } else if (p < 0.58) {
+          const snap = easeOutBackSoft((p - 0.30) / 0.28);
+          trailActive = p > 0.32 && p < 0.54;
+          hipY = 0.90; hipRy = lerp(0.28, -0.32, snap); chRy = lerp(0.36, -0.46, snap);
+          uARx = lerp(-1.05, -0.32, snap); uARy = lerp(-0.52, 0.98, snap); uARz = lerp(-0.18, -0.68, snap); fARx = -0.16;
+          uALx = -0.46; uALy = -0.38; fALx = -0.68;
+          tasFlare = 0.38;
         } else {
-          const s = (p - 0.68) / 0.32;
-          const e = 1 - Math.pow(1 - Math.min(1, s * 2.2), 3);
-          hipY = 0.68; spRx = 0.54; hdRx = -0.26;
-          uARx = -2.47 + e * 2.55; uALx = -2.3 + e * 2.18; fARx = -0.08; fALx = -0.15;
-          thLx = -0.82; shLx = 0.95; thRx = 0.58; shRx = 0.26;
-          trailActive = s < 0.65;
-          tasFlare = 0.85;
+          const s = smoothstep((p - 0.58) / 0.42);
+          hipY = 0.91 + breath * 0.2;
+          hipRy = lerp(-0.32, 0, s); chRy = lerp(-0.46, 0.16, s); spRx = 0.06;
+          uARx = lerp(-0.32, -0.46, s); uARy = lerp(0.98, 0.22, s); uARz = lerp(-0.68, -0.22, s); fARx = lerp(-0.16, -0.48, s);
+          uALx = -0.54; uALy = -0.34; fALx = -0.78;
+          tasFlare = 0.22;
+        }
+      } else if (animName === 'boss_slam') { // Towering Kuroda leap + heavy landing rebound
+        const p = clamp(t / 0.96, 0, 1);
+        trailColor = 0xf97316;
+        if (p < 0.30) {
+          const c = easeInOutCubic(p / 0.30);
+          hipY = lerp(0.94, 0.66, c); spRx = lerp(0.06, -0.24, c); chRy = 0.38 * c;
+          uARx = lerp(-0.5, -2.72, c); uALx = lerp(-0.5, -2.56, c); fARx = -0.32; fALx = -0.36;
+          thLx = -0.56; shLx = 0.86; thRx = 0.34; shRx = 0.64;
+          tasFlare = 0.52;
+        } else if (p < 0.66) {
+          const j = (p - 0.30) / 0.36;
+          hipY = 0.72 + Math.sin(j * Math.PI) * 1.72;
+          spRx = lerp(-0.26, 0.12, j); chRy = lerp(0.38, 0, j);
+          uARx = -2.78 + j * 0.24; uALx = -2.60 + j * 0.22; fARx = -0.18; fALx = -0.22;
+          thLx = -0.72; shLx = 1.18; thRx = -0.48; shRx = 1.08;
+          trailActive = j > 0.64;
+          tasFlare = 0.80;
+        } else if (p < 0.80) {
+          const s = easeOutCubic((p - 0.66) / 0.14);
+          trailActive = true;
+          hipY = lerp(0.82, 0.58, s); spRx = lerp(0.12, 0.58, s); hdRx = -0.28;
+          uARx = lerp(-2.54, 0.10, s); uALx = lerp(-2.38, -0.12, s); fARx = -0.08; fALx = -0.14;
+          thLx = -0.88; shLx = 1.02; thRx = 0.60; shRx = 0.28;
+          tasFlare = 0.90;
+        } else {
+          const r = smoothstep((p - 0.80) / 0.20);
+          hipY = lerp(0.58, 0.78, r); spRx = lerp(0.58, 0.20, r); hdRx = -0.12;
+          uARx = lerp(0.10, -0.36, r); uALx = lerp(-0.12, -0.48, r); fARx = -0.24; fALx = -0.38;
+          thLx = lerp(-0.88, -0.42, r); shLx = lerp(1.02, 0.54, r); thRx = lerp(0.60, 0.30, r);
+          tasFlare = lerp(0.90, 0.44, r);
         }
       } else if (animName === 'parry') {
-        hipY = 0.85; spRx = 0.14; chRy = -0.25;
-        uARx = -1.6; uARy = -0.5; uARz = 0.55; fARx = -0.82;
-        uALx = -1.4; uALy = 0.35; uALz = -0.25; fALx = -0.82;
-        thLx = -0.38; shLx = 0.52; thRx = 0.3; shRx = 0.3;
+        hipY = 0.83 + breath * 0.15; spRx = 0.14; chRy = -0.24;
+        uARx = -1.62; uARy = -0.50; uARz = 0.56; fARx = -0.84;
+        uALx = -1.42; uALy = 0.36; uALz = -0.26; fALx = -0.84;
+        thLx = -0.42; shLx = 0.56; thRx = 0.32; shRx = 0.32;
+        tasFlare = 0.32;
         trailColor = 0xfde047;
       } else if (animName === 'dash') {
-        hipY = 0.68; spRx = 0.62; hdRx = -0.42;
-        uARx = 0.55; uARz = -0.4; uALx = 0.42; uALz = 0.4;
-        thLx = -0.8; shLx = 0.9; thRx = 0.68; shRx = 0.25;
-        tasFlare = 0.72;
+        hipY = 0.66; spRx = 0.64; hdRx = -0.44;
+        uARx = 0.58; uARz = -0.42; uALx = 0.44; uALz = 0.42;
+        thLx = -0.82; shLx = 0.92; thRx = 0.70; shRx = 0.26;
+        tasFlare = 0.78;
+      } else if (animName === 'backstep') { // Low evasive samurai hop-back
+        const p = clamp(t / 0.34, 0, 1);
+        const arc = Math.sin(p * Math.PI);
+        hipY = 0.84 + arc * 0.22 - (p > 0.75 ? 0.08 : 0);
+        spRx = 0.24 - arc * 0.14; hdRx = -0.14;
+        uARx = -1.10; uARy = -0.32; uARz = -0.20; fARx = -0.88;
+        uALx = -0.92; uALy = 0.30; fALx = -0.90;
+        thLx = -0.46 - arc * 0.24; shLx = 0.64 + arc * 0.34;
+        thRx = 0.22 - arc * 0.34; shRx = 0.48 + arc * 0.44;
+        tasFlare = 0.56;
       } else if (animName === 'iaijutsu') {
-        const p = Math.min(1, t / 0.85);
-        if (p < 0.48) {
+        const p = clamp(t / 0.86, 0, 1);
+        if (p < 0.46) {
+          const c = smoothstep(p / 0.46);
           rig.setSheathed(true);
-          hipY = 0.68; spRx = 0.38; hipRy = 0.5; chRy = 0.42;
-          uARx = -0.42; uARy = -0.55; fARx = -0.9;
-          uALx = -0.5; uALy = -0.4; fALx = -0.72;
-        } else if (p < 0.78) {
+          hipY = lerp(0.88, 0.64, c); spRx = lerp(0.08, 0.40, c);
+          hipRy = 0.56 * c; chRy = 0.46 * c; hdRx = -0.18 * c;
+          uARx = -0.46; uARy = -0.58; fARx = -0.92;
+          uALx = -0.54; uALy = -0.42; fALx = -0.76;
+          thLx = -0.52; shLx = 0.74; thRx = 0.38; shRx = 0.54;
+          tasFlare = 0.42;
+        } else if (p < 0.76) {
+          const e = easeOutCubic((p - 0.46) / 0.30);
           rig.setSheathed(false);
           trailActive = true; trailColor = 0x38bdf8;
-          hipY = 0.82; hipRy = -0.82; chRy = -0.9; spRx = 0.26;
-          uARx = -1.25; uARy = 1.05; uARz = -0.75; fARx = -0.15;
-          tasFlare = 0.75;
+          hipY = lerp(0.64, 0.82, e); hipZ = lerp(0, 0.28, e);
+          hipRy = lerp(0.56, -0.92, e); chRy = lerp(0.46, -1.04, e); spRx = 0.24;
+          uARx = -1.28; uARy = lerp(-0.58, 1.18, e); uARz = -0.78 * e; fARx = -0.14;
+          uALx = -0.44; uALy = -0.46; fALx = -0.42;
+          thLx = -0.66; shLx = 0.70; thRx = 0.52; shRx = 0.24;
+          tasFlare = 0.82;
         } else {
+          const r = smoothstep((p - 0.76) / 0.24);
           rig.setSheathed(false);
-          uARx = -0.52; uARy = 0.78; fARx = -0.35;
+          hipY = lerp(0.82, 0.90, r); hipRy = lerp(-0.92, -0.35, r); chRy = lerp(-1.04, -0.40, r);
+          uARx = lerp(-1.28, -0.52, r); uARy = lerp(1.18, 0.72, r); fARx = -0.36;
+          tasFlare = lerp(0.82, 0.36, r);
         }
       } else if (animName === 'stagger') {
-        hipY = 0.56; spRx = 0.38; hdRx = 0.32;
-        thLx = -1.2; shLx = 1.6; thRx = 0.2; shRx = 1.5;
-        uARx = 0.25; uALx = 0.25; tasFlare = 0.42;
+        const sway = Math.sin(windTime * 4.5) * 0.04;
+        hipY = 0.54; spRx = 0.38 + sway; hdRx = 0.30; hipRz = sway;
+        thLx = -1.22; shLx = 1.62; thRx = 0.18; shRx = 1.54;
+        uARx = 0.28; uARz = -0.28; uALx = 0.28; uALz = 0.28; tasFlare = 0.44;
       } else if (animName === 'hurt') {
-        const p = Math.min(1, t / 0.24);
+        const p = clamp(t / 0.24, 0, 1);
         const recoil = Math.sin(p * Math.PI);
-        hipY = 0.90 - recoil * 0.08;
-        hipZ = -recoil * 0.14;
-        spRx = -0.28 * recoil; chRy = 0.36 * recoil; hdRx = -0.32 * recoil;
-        uARx = -0.55 + recoil * 0.45; uARz = -0.42 * recoil;
-        uALx = -0.65 - recoil * 0.35; uALz = 0.35 * recoil;
-        thLx = -0.28; shLx = 0.4; thRx = 0.28; shRx = 0.35;
-        tasFlare = 0.38;
+        hipY = 0.90 - recoil * 0.10;
+        hipZ = -recoil * 0.16;
+        spRx = -0.30 * recoil; chRy = 0.38 * recoil; hdRx = -0.34 * recoil;
+        uARx = -0.55 + recoil * 0.48; uARz = -0.44 * recoil;
+        uALx = -0.65 - recoil * 0.36; uALz = 0.38 * recoil;
+        thLx = -0.28; shLx = 0.42; thRx = 0.30; shRx = 0.36;
+        tasFlare = 0.42;
       } else if (animName === 'windup_heavy') {
-        const p = Math.min(1, t / 0.72);
-        hipY = 0.92 - p * 0.12;
-        spRx = -0.24 * p; chRy = 0.46 * p; hipRy = 0.28 * p;
-        uARx = -0.5 - p * 2.15; uARy = 0.32 * p; uARz = -0.2; fARx = -0.36;
-        uALx = -0.6 - p * 1.85; uALy = -0.28 * p; fALx = -0.42;
-        thLx = -0.36; shLx = 0.48; thRx = 0.26; shRx = 0.32;
-        tasFlare = 0.36;
+        const p = easeInOutCubic(t / 0.72);
+        hipY = lerp(0.92, 0.78, p);
+        spRx = lerp(0.06, -0.26, p); chRy = 0.48 * p; hipRy = 0.30 * p;
+        uARx = lerp(-0.5, -2.68, p); uARy = 0.32 * p; uARz = -0.20; fARx = -0.34;
+        uALx = lerp(-0.6, -2.48, p); uALy = -0.28 * p; fALx = -0.40;
+        thLx = -0.38; shLx = 0.52; thRx = 0.28; shRx = 0.34;
+        tasFlare = lerp(0.24, 0.44, p);
       } else if (animName === 'strike') {
-        const p = Math.min(1, t / 0.36);
-        const e = 1 - Math.pow(1 - p, 2.8);
-        trailActive = p > 0.06 && p < 0.88;
+        const p = clamp(t / 0.38, 0, 1);
+        const e = easeOutCubic(p);
+        trailActive = p > 0.05 && p < 0.88;
         trailColor = rig.role === 'boss' ? 0xfbbf24 : 0xef4444;
-        hipY = 0.82 - e * 0.12; spRx = -0.24 + e * 0.72;
-        hipRy = 0.28 - e * 0.92; chRy = 0.46 - e * 1.18;
-        uARx = -2.65 + e * 2.75; uARy = 0.32 - e * 0.96; fARx = -0.34 + e * 0.22;
-        uALx = -2.45 + e * 2.15; fALx = -0.35;
-        thLx = -0.62; shLx = 0.68; thRx = 0.42; shRx = 0.28; tasFlare = 0.64;
+        hipY = lerp(0.82, 0.68, e); spRx = lerp(-0.26, 0.50, e);
+        hipRy = lerp(0.30, -0.66, e); chRy = lerp(0.48, -0.78, e);
+        uARx = lerp(-2.68, 0.12, e); uARy = lerp(0.32, -0.68, e); fARx = lerp(-0.34, -0.10, e);
+        uALx = lerp(-2.48, -0.24, e); fALx = -0.34;
+        thLx = -0.66; shLx = 0.72; thRx = 0.46; shRx = 0.28; tasFlare = 0.68;
       } else if (animName === 'windup_quick') {
-        const p = Math.min(1, t / 0.48);
-        hipY = 0.88 - p * 0.06;
-        hipRy = 0.6 * p; chRy = 0.72 * p; spRx = 0.06;
-        uARx = -0.6 - p * 1.45; uARy = 0.62 * p; uARz = -0.35; fARx = -0.48;
-        uALx = -0.75; uALy = -0.35; fALx = -0.72;
-        thLx = -0.34; shLx = 0.44; thRx = 0.22; shRx = 0.28;
+        const p = easeInOutCubic(t / 0.48);
+        hipY = lerp(0.90, 0.80, p);
+        hipRy = 0.62 * p; chRy = 0.74 * p; spRx = 0.06;
+        uARx = lerp(-0.56, -2.10, p); uARy = 0.64 * p; uARz = -0.36; fARx = -0.46;
+        uALx = lerp(-0.70, -1.70, p); uALy = -0.38; fALx = -0.66;
+        thLx = -0.36; shLx = 0.48; thRx = 0.24; shRx = 0.30;
       } else if (animName === 'enemy_slash') {
-        const p = Math.min(1, t / 0.38);
-        const e = 1 - Math.pow(1 - p, 2.8);
-        trailActive = p > 0.08 && p < 0.9;
+        const p = clamp(t / 0.38, 0, 1);
+        const e = easeOutCubic(p);
+        trailActive = p > 0.06 && p < 0.90;
         trailColor = rig.role === 'boss' ? 0xfbbf24 : 0xef4444;
-        hipY = 0.82; spRx = 0.24;
-        hipRy = 0.6 - e * 1.38; chRy = 0.72 - e * 1.56;
-        uARx = -2.05 + e * 1.9; uARy = 0.62 - e * 1.36; uARz = -0.25; fARx = -0.28;
-        uALx = -0.5; uALy = -0.25; fALx = -0.55;
-        thLx = -0.56; shLx = 0.58; thRx = 0.42; shRx = 0.32; tasFlare = 0.55;
+        hipY = 0.80; spRx = 0.26;
+        hipRy = lerp(0.62, -0.78, e); chRy = lerp(0.74, -0.88, e);
+        uARx = lerp(-2.10, -0.12, e); uARy = lerp(0.64, -0.76, e); uARz = -0.25; fARx = -0.24;
+        uALx = lerp(-1.70, -0.46, e); uALy = -0.25; fALx = -0.52;
+        thLx = -0.58; shLx = 0.62; thRx = 0.44; shRx = 0.32; tasFlare = 0.60;
       } else if (animName === 'windup_thrust') {
-        const p = Math.min(1, t / 0.58);
-        hipY = 0.76; hipZ = -0.14 * p;
-        hipRy = 0.72 * p; chRy = 0.48 * p; spRx = 0.28;
-        uARx = -0.6 + p * 0.48; uARy = -0.25; uARz = -0.32; fARx = -1.25 * p - 0.35;
-        uALx = -0.95; uALy = 0.35; fALx = -0.82;
-        thLx = -0.45; shLx = 0.68; thRx = 0.52; shRx = 0.26;
+        const p = easeInOutCubic(t / 0.58);
+        hipY = lerp(0.88, 0.74, p); hipZ = -0.16 * p;
+        hipRy = 0.74 * p; chRy = 0.50 * p; spRx = 0.28;
+        uARx = lerp(-0.6, -0.10, p); uARy = -0.24; uARz = -0.32; fARx = lerp(-0.45, -1.62, p);
+        uALx = -0.96; uALy = 0.36; fALx = -0.82;
+        thLx = -0.48; shLx = 0.70; thRx = 0.54; shRx = 0.28;
       } else if (animName === 'enemy_thrust') {
-        const p = Math.min(1, t / 0.38);
-        const e = 1 - Math.pow(1 - p, 3);
-        trailActive = p > 0.06 && p < 0.86;
+        const p = clamp(t / 0.38, 0, 1);
+        const e = easeOutCubic(p);
+        trailActive = p > 0.05 && p < 0.86;
         trailColor = 0xf87171;
-        hipY = 0.72; hipZ = -0.14 + e * 0.46;
-        hipRy = 0.72 - e * 1.1; chRy = 0.48 - e * 0.72; spRx = 0.44;
-        uARx = -0.12 - e * 1.48; uARy = -0.05; uARz = 0.02; fARx = -1.6 + e * 1.54;
-        uALx = 0.22; fALx = -0.45;
-        thLx = -0.78; shLx = 0.84; thRx = 0.62; shRx = 0.2; tasFlare = 0.68;
+        hipY = 0.71; hipZ = lerp(-0.16, 0.34, e);
+        hipRy = lerp(0.74, -0.38, e); chRy = lerp(0.50, -0.26, e); spRx = 0.46;
+        uARx = lerp(-0.10, -1.62, e); uARy = -0.05; uARz = 0.02; fARx = lerp(-1.62, -0.06, e);
+        uALx = 0.24; fALx = -0.44;
+        thLx = -0.80; shLx = 0.86; thRx = 0.64; shRx = 0.20; tasFlare = 0.70;
       } else if (animName === 'windup_sweep') {
-        const p = Math.min(1, t / 0.68);
-        hipY = 0.78; hipRy = -0.95 * p; chRy = -0.65 * p; spRx = 0.26;
-        uARx = -1.35; uARy = -0.65 * p; uARz = -0.58; fARx = -0.22;
-        thLx = -0.48; shLx = 0.62; thRx = 0.38; shRx = 0.42;
+        const p = easeInOutCubic(t / 0.68);
+        hipY = lerp(0.88, 0.76, p); hipRy = -1.02 * p; chRy = -0.72 * p; spRx = 0.26;
+        uARx = -1.36; uARy = -0.70 * p; uARz = -0.60; fARx = -0.20;
+        uALx = -0.84; uALy = 0.24; fALx = -0.62;
+        thLx = -0.50; shLx = 0.64; thRx = 0.40; shRx = 0.44;
       } else if (animName === 'enemy_sweep') {
-        const p = Math.min(1, t / 0.48);
-        trailActive = p > 0.06 && p < 0.94;
+        const p = clamp(t / 0.48, 0, 1);
+        trailActive = p > 0.05 && p < 0.94;
         trailColor = 0xef4444;
         directHipRot = true;
-        hipRy = -0.95 + p * Math.PI * 2.1;
-        hipY = 0.76; spRx = 0.3;
-        uARx = -1.38; uARy = 0.92; uARz = -0.84; fARx = -0.1;
-        uALx = -0.6; uALy = -0.4; fALx = -0.5;
-        thLx = -0.4; shLx = 0.56; thRx = 0.36; shRx = 0.4; tasFlare = 0.82;
-      } else if (animName === 'death') {
-        const p = Math.min(1, t / 0.82);
-        const e = 1 - Math.pow(1 - p, 2);
-        hipY = 0.94 - e * 0.78;
-        hipRx = e * 1.48;
-        spRx = -0.18 * e;
-        uARx = -0.4 + e * 0.85; uARz = -0.55 * e;
-        uALx = -0.4 + e * 0.75; uALz = 0.5 * e;
-        thLx = -0.18; thRx = -0.06; shLx = 0.28 + e * 0.35; shRx = 0.24 + e * 0.22;
-        tasFlare = 0.32 + e * 0.38;
+        hipRy = -1.02 + easeInOutCubic(p) * Math.PI * 2.18;
+        hipY = 0.75; spRx = 0.30;
+        uARx = -1.38; uARy = 0.92; uARz = -0.84; fARx = -0.10;
+        uALx = -0.64; uALy = -0.40; fALx = -0.50;
+        thLx = -0.42; shLx = 0.58; thRx = 0.36; shRx = 0.42; tasFlare = 0.84;
+      } else if (animName === 'death') { // Two-stage collapse: kneel buckle -> flat fall onto stone
+        const p = clamp(t / 0.90, 0, 1);
+        if (p < 0.36) {
+          const b = easeOutCubic(p / 0.36);
+          hipY = lerp(0.92, 0.54, b);
+          hipRx = 0.28 * b; hipRz = 0.08 * b;
+          spRx = 0.32 * b; hdRx = 0.34 * b;
+          uARx = lerp(-0.4, 0.22, b); uARz = -0.35 * b;
+          uALx = lerp(-0.4, 0.16, b); uALz = 0.35 * b;
+          thLx = -0.85 * b; shLx = lerp(0.28, 1.48, b);
+          thRx = -0.45 * b; shRx = lerp(0.24, 1.28, b);
+          tasFlare = 0.44;
+        } else {
+          const f = easeInCubic((p - 0.36) / 0.64);
+          hipY = lerp(0.54, 0.22, f);
+          hipRx = lerp(0.28, 1.50, f); hipRz = lerp(0.08, 0.14, f);
+          spRx = lerp(0.32, -0.12, f); hdRx = lerp(0.34, -0.22, f);
+          uARx = lerp(0.22, 0.58, f); uARz = lerp(-0.35, -0.78, f);
+          uALx = lerp(0.16, 0.48, f); uALz = lerp(0.35, 0.72, f);
+          thLx = lerp(-0.85, -0.14, f); thRx = lerp(-0.45, -0.06, f);
+          shLx = lerp(1.48, 0.42, f); shRx = lerp(1.28, 0.34, f);
+          tasFlare = lerp(0.44, 0.74, f);
+        }
       }
 
       rig.hips.position.x += (hipX - rig.hips.position.x) * k;
@@ -1679,7 +2150,7 @@
         rig.setBoneRot(rig.hips, hipRx, hipRy, hipRz, k);
       }
       rig.setBoneRot(rig.spine, spRx, spRy, 0, k);
-      rig.setBoneRot(rig.chest, chRx, chRy, 0, k);
+      rig.setBoneRot(rig.chest, chRx, chRy, chRz, k);
       rig.setBoneRot(rig.head, hdRx, hdRy, 0, k);
       rig.setBoneRot(rig.upperArmR, uARx, uARy, uARz, k);
       rig.setBoneRot(rig.forearmR, fARx, 0, 0, k);
@@ -1881,6 +2352,7 @@
     const playerRig = new SamuraiRig('player');
     const titleBossRig = new SamuraiRig('boss');
     titleBossRig.root.position.set(2.2, 0, -4.2);
+    let labExtraRig = null;
 
     const state = {
       mode: 'title', // 'title' | 'playing' | 'paused' | 'defeat' | 'lab'
@@ -1892,8 +2364,9 @@
       bestKills: parseInt(localStorage.getItem('kage_best_kills') || '0', 10),
       bestParries: parseInt(localStorage.getItem('kage_best_parries') || '0', 10),
       hitstop: 0, slowMo: 1.0, slowMoTimer: 0, shake: 0, waveCooldown: 0, waveClearedShown: false,
-      orbitYaw: 0.45, orbitPitch: 0.24, orbitDist: 5.2,
-      labAnim: 'idle', labTime: 0, labPaused: false, labSlowMo: false, lastLabSubPose: '', labBloodDone: false
+      orbitYaw: 0.45, orbitPitch: 0.22, orbitDist: 4.6,
+      labAnim: 'idle', labRole: 'player', labTime: 0, labPaused: false, labSlowRate: 1.0,
+      lastLabSubPose: '', labBloodDone: false
     };
 
     const player = {
@@ -1902,6 +2375,7 @@
       anim: 'idle', animTime: 0,
       slashStep: 0, slashTimer: 0, slashCooldown: 0, comboReset: 0,
       slashHitPending: false, slashHitDelay: 0, slashHitStep: 1, slashBuffered: false,
+      riposteWindow: 0, deflectTimer: 0, guardBreakTimer: 0, chiburiTimer: 0, introTimer: 0, isBackstepping: false,
       parrying: false, parryWindow: 0, iaiPending: false,
       dashTimer: 0, dashCooldown: 0, dashDx: 0, dashDz: -1, invuln: 0
     };
@@ -1960,14 +2434,14 @@
       barEl.className = 'absolute w-14 -translate-x-1/2 -translate-y-full hidden-el text-center';
       barEl.innerHTML = `<div class="peril-kanji peril-pulse text-red-400 font-display text-lg font-black leading-none mb-0.5 hidden-el">危</div><div class="exec-kanji text-rose-500 font-display text-lg font-black leading-none mb-0.5 hidden-el drop-shadow-[0_0_8px_rgba(239,68,68,0.9)]">殺</div><div class="bar-track relative w-full h-1.5 bg-slate-950/85 rounded-full overflow-hidden border border-white/15"><div class="hp-ghost absolute inset-y-0 left-0 bg-amber-100/75" style="width:100%"></div><div class="hp-fill relative h-full bg-red-500" style="width:100%"></div></div><div class="bar-track w-full h-1 bg-slate-950/85 rounded-full overflow-hidden mt-0.5"><div class="pos-fill h-full bg-amber-300" style="width:0%"></div></div>`;
       enemyBarsEl.appendChild(barEl);
-      spawnDangerRing(x, z, role === 'boss' ? 2.6 : 1.5, 0.75, role === 'boss' ? 0xfbbf24 : 0xef4444);
+      spawnDangerRing(x, z, role === 'boss' ? 2.8 : 1.6, 0.85, role === 'boss' ? 0xfbbf24 : 0xef4444);
 
       enemies.push({
         role, rig, barEl, x, z, yaw: 0, hp: maxHp, maxHp, posture: 0, maxPosture,
         staggerTimer: 0, hurtTimer: 0, dead: false, deathTimer: 0,
-        state: 'approach', stateTimer: 0.6 + Math.random() * 0.6,
-        attackType: 'quick', comboLeft: 0, strikeDuration: 0.36, hitAt: 0.14,
-        unblockable: false, hitDone: false, anim: 'idle', animTime: 0,
+        state: 'intro', stateTimer: role === 'boss' ? 1.05 : 0.72,
+        attackType: 'quick', comboLeft: 0, strikeDuration: 0.38, hitAt: 0.14,
+        unblockable: false, hitDone: false, anim: 'battle_ready', animTime: 0,
         strafeDir: Math.random() < 0.5 ? 1 : -1, moveSpeed: 0
       });
     }
@@ -1975,6 +2449,7 @@
     function spawnWave(w) {
       Sound.taiko();
       const isBossWave = w % 3 === 0;
+      Sound.setMusicMode(isBossWave ? 'boss' : 'combat');
       showCallout(isBossWave ? 'BOSS: IRON SHOGUN' : `WAVE ${w}`, isBossWave ? '#f87171' : '#e2e8f0');
       const count = isBossWave ? Math.min(3, 1 + Math.floor(w / 3)) : (2 + Math.min(4, Math.floor(w * 0.7)));
       for (let i = 0; i < count; i++) {
@@ -1990,19 +2465,22 @@
       resetVfxPools();
       titleBossRig.root.visible = false;
       titleBossRig.trail.clear();
+      playerRig.root.visible = true;
       playerRig.trail.clear();
       playerRig.hitFlash = 0;
       playerRig.armorMat.emissive.setHex(0x000000);
       playerRig.robeMat.emissive.setHex(0x000000);
       labGridMesh.visible = false;
+      if (labExtraRig) labExtraRig.root.visible = false;
       state.wave = 1; state.score = 0; state.combo = 0; state.maxCombo = 0; state.comboTimer = 0;
       state.kills = 0; state.deflects = 0; state.hitstop = 0; state.slowMo = 1; state.slowMoTimer = 0;
       state.shake = 0; state.waveCooldown = 0; state.waveClearedShown = false;
       player.x = 0; player.z = 5; player.yaw = Math.PI; player.speed = 0;
       player.hp = player.maxHp; player.posture = player.maxPosture; player.iai = 40;
-      player.anim = 'idle'; player.animTime = 0;
+      player.anim = 'battle_ready'; player.animTime = 0;
       player.slashStep = 0; player.slashTimer = 0; player.slashCooldown = 0; player.comboReset = 0;
       player.slashHitPending = false; player.slashHitDelay = 0; player.slashBuffered = false;
+      player.riposteWindow = 0; player.deflectTimer = 0; player.guardBreakTimer = 0; player.chiburiTimer = 0; player.introTimer = 0.95; player.isBackstepping = false;
       player.parrying = false; player.parryWindow = 0; player.iaiPending = false;
       player.dashTimer = 0; player.dashCooldown = 0; player.invuln = 0;
       spawnWave(1);
@@ -2013,7 +2491,7 @@
     // 10. COMBAT ACTIONS
     // =========================================================================
     function triggerSlash() {
-      if (state.mode !== 'playing' || state.portraitBlocked || player.iaiPending) return;
+      if (state.mode !== 'playing' || state.portraitBlocked || player.iaiPending || player.guardBreakTimer > 0) return;
       if (player.dashTimer > 0) return;
       if (player.slashCooldown > 0) {
         if (player.slashCooldown < 0.18) player.slashBuffered = true;
@@ -2021,34 +2499,53 @@
       }
       Sound.unlock();
       playerRig.trail.clear();
+      player.chiburiTimer = 0;
+      player.introTimer = 0;
       player.slashBuffered = false;
-      player.slashStep = player.comboReset > 0 ? (player.slashStep % 4) + 1 : 1;
-      player.anim = 'slash' + player.slashStep;
-      player.animTime = 0;
-      player.slashTimer = player.slashStep === 4 ? 0.56 : player.slashStep === 3 ? 0.40 : 0.31;
-      player.slashCooldown = player.slashStep === 4 ? 0.46 : player.slashStep === 3 ? 0.33 : 0.25;
-      player.slashHitPending = true;
-      player.slashHitStep = player.slashStep;
-      player.slashHitDelay = player.slashStep === 4 ? 0.24 : player.slashStep === 3 ? 0.11 : 0.09;
-      player.comboReset = 1.05;
-      Sound.slash(player.slashStep);
+
+      if (player.riposteWindow > 0) {
+        player.riposteWindow = 0;
+        player.anim = 'riposte';
+        player.animTime = 0;
+        player.slashTimer = 0.36;
+        player.slashCooldown = 0.28;
+        player.slashHitPending = true;
+        player.slashHitStep = 5; // riposte!
+        player.slashHitDelay = 0.10;
+        player.comboReset = 1.05;
+        Sound.slash(4);
+        showCallout('RIPOSTE!', '#7dd3fc');
+      } else {
+        player.slashStep = player.comboReset > 0 ? (player.slashStep % 4) + 1 : 1;
+        player.anim = 'slash' + player.slashStep;
+        player.animTime = 0;
+        player.slashTimer = player.slashStep === 4 ? 0.56 : player.slashStep === 3 ? 0.40 : 0.31;
+        player.slashCooldown = player.slashStep === 4 ? 0.46 : player.slashStep === 3 ? 0.33 : 0.25;
+        player.slashHitPending = true;
+        player.slashHitStep = player.slashStep;
+        player.slashHitDelay = player.slashStep === 4 ? 0.24 : player.slashStep === 3 ? 0.11 : 0.09;
+        player.comboReset = 1.05;
+        Sound.slash(player.slashStep);
+      }
 
       // Soft aim-assist step toward nearest enemy in front during combo
-      let best = null, bestD = 5.2;
+      let best = null, bestD = 5.4;
       for (const e of enemies) {
         if (e.dead) continue;
         const d = Math.hypot(e.x - player.x, e.z - player.z);
         if (d < bestD) { bestD = d; best = e; }
       }
-      if (best && (state.lockOn || bestD < 4.2)) {
+      if (best && (state.lockOn || bestD < 4.5)) {
         player.yaw = Math.atan2(best.x - player.x, best.z - player.z);
       }
-      player.x += Math.sin(player.yaw) * 0.65;
-      player.z += Math.cos(player.yaw) * 0.65;
+      const lunge = player.slashHitStep === 5 ? 1.05 : 0.65;
+      player.x += Math.sin(player.yaw) * lunge;
+      player.z += Math.cos(player.yaw) * lunge;
     }
 
     function resolvePlayerSlash(step) {
-      const reach = step === 4 ? 4.6 : step === 3 ? 3.9 : 3.7;
+      const isRiposte = step === 5;
+      const reach = isRiposte ? 4.4 : step === 4 ? 4.6 : step === 3 ? 3.9 : 3.7;
       const fwdX = Math.sin(player.yaw), fwdZ = Math.cos(player.yaw);
       let hitAny = false;
       for (let i = enemies.length - 1; i >= 0; i--) {
@@ -2061,33 +2558,38 @@
           const dot = (dx * fwdX + dz * fwdZ) / d;
           if (dot < -0.15) continue; // generous forward cleave cone; slash3 is full 360°
         }
-        const dmg = step === 4 ? 54 : step === 3 ? 34 : 26;
-        damageEnemy(e, dmg, { isExec: false, heavy: step === 4 || step === 3, dirX: dx, dirZ: dz });
+        const dmg = isRiposte ? 64 : step === 4 ? 54 : step === 3 ? 34 : 26;
+        damageEnemy(e, dmg, { isExec: false, heavy: isRiposte || step === 4 || step === 3, dirX: dx, dirZ: dz });
         hitAny = true;
       }
       if (step === 4) {
         spawnShockwave(player.x + fwdX * 1.45, player.z + fwdZ * 1.45, 0xfbbf24);
         state.shake = Math.max(state.shake, 0.28);
       }
+      if (isRiposte && hitAny) {
+        spawnShockwave(player.x + fwdX * 1.2, player.z + fwdZ * 1.2, 0x7dd3fc);
+      }
       if (hitAny) {
-        state.hitstop = step === 4 ? 0.072 : 0.038;
-        state.shake = Math.max(state.shake, step === 4 ? 0.34 : 0.2);
+        state.hitstop = (isRiposte || step === 4) ? 0.072 : 0.038;
+        state.shake = Math.max(state.shake, (isRiposte || step === 4) ? 0.34 : 0.2);
       }
     }
 
     function triggerExecute() {
-      if (state.mode !== 'playing' || state.portraitBlocked || player.iaiPending) return;
+      if (state.mode !== 'playing' || state.portraitBlocked || player.iaiPending || player.guardBreakTimer > 0) return;
       const target = enemies.find(e => !e.dead && e.staggerTimer > 0 && Math.hypot(e.x - player.x, e.z - player.z) < 4.6);
       if (!target) return;
       Sound.unlock(); Sound.taiko(); Sound.hit(true);
       playerRig.trail.clear();
+      player.chiburiTimer = 0;
+      player.riposteWindow = 0;
       player.slashHitPending = false;
       player.slashBuffered = false;
       player.invuln = 0.72;
       player.x = target.x - Math.sin(target.yaw) * 1.2;
       player.z = target.z - Math.cos(target.yaw) * 1.2;
       player.yaw = Math.atan2(target.x - player.x, target.z - player.z);
-      player.anim = 'execute'; player.animTime = 0; player.slashTimer = 0.68; player.slashCooldown = 0.68;
+      player.anim = 'execute'; player.animTime = 0; player.slashTimer = 0.72; player.slashCooldown = 0.68;
       state.slowMo = 0.36; state.slowMoTimer = 0.48; state.shake = 0.42;
       showCallout('NINSATSU • 殺', '#fb7185');
       const dx = target.x - player.x, dz = target.z - player.z;
@@ -2123,7 +2625,7 @@
       if (e.hp <= 0) {
         e.hp = 0;
         e.dead = true;
-        e.deathTimer = 0.95;
+        e.deathTimer = 1.0;
         e.staggerTimer = 0;
         e.anim = 'death';
         e.animTime = 0;
@@ -2142,7 +2644,6 @@
           spawnSparks(e.x, 1.5, e.z, 0xfde047, 14);
           showCallout('STAGGER!', '#fde047');
         } else if (e.staggerTimer <= 0 && (e.role === 'ashigaru' || (e.role === 'oni' && heavy && e.state !== 'windup'))) {
-          // Brief knockback & hurt flinch (Boss holds super-armor during swings)
           e.hurtTimer = 0.24;
           e.anim = 'hurt';
           e.animTime = 0;
@@ -2156,7 +2657,7 @@
     }
 
     function getCameraRelativeMove() {
-      let ix = moveInput.x, iy = moveInput.z; // iy < 0 means UP (away from camera)
+      let ix = moveInput.x, iy = moveInput.z;
       if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
       if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
       if (keys.has('KeyW') || keys.has('ArrowUp')) iy -= 1;
@@ -2176,32 +2677,46 @@
     }
 
     function triggerDash() {
-      if (state.mode !== 'playing' || state.portraitBlocked || player.dashCooldown > 0 || player.iaiPending) return;
+      if (state.mode !== 'playing' || state.portraitBlocked || player.dashCooldown > 0 || player.iaiPending || player.guardBreakTimer > 0) return;
       Sound.unlock(); Sound.slash(1);
+      player.chiburiTimer = 0;
+      player.introTimer = 0;
       player.slashHitPending = false;
       player.slashBuffered = false;
       player.slashTimer = 0;
-      player.dashTimer = 0.22; player.dashCooldown = 0.5; player.invuln = 0.36;
-      player.anim = 'dash'; player.animTime = 0;
       const mv = getCameraRelativeMove();
-      if (mv.mag > 0.15) { player.dashDx = mv.x; player.dashDz = mv.z; player.yaw = Math.atan2(mv.x, mv.z); }
-      else { player.dashDx = Math.sin(player.yaw); player.dashDz = Math.cos(player.yaw); }
-      spawnSparks(player.x, 0.7, player.z, 0xfbcfe8, 10);
+      if (mv.mag > 0.15) {
+        player.isBackstepping = false;
+        player.dashTimer = 0.22; player.dashCooldown = 0.48; player.invuln = 0.36;
+        player.anim = 'dash'; player.animTime = 0;
+        player.dashDx = mv.x; player.dashDz = mv.z; player.yaw = Math.atan2(mv.x, mv.z);
+        spawnSparks(player.x, 0.7, player.z, 0xfbcfe8, 10);
+      } else {
+        // No direction held -> evasive samurai backstep hop!
+        player.isBackstepping = true;
+        player.dashTimer = 0.30; player.dashCooldown = 0.46; player.invuln = 0.38;
+        player.anim = 'backstep'; player.animTime = 0;
+        player.dashDx = -Math.sin(player.yaw); player.dashDz = -Math.cos(player.yaw);
+        spawnSparks(player.x, 0.3, player.z, 0xbae6fd, 8);
+      }
+      updateHUD();
     }
 
     function triggerIaijutsu() {
-      if (state.mode !== 'playing' || state.portraitBlocked || player.iaiPending) return;
+      if (state.mode !== 'playing' || state.portraitBlocked || player.iaiPending || player.guardBreakTimer > 0) return;
       if (player.iai < 100) {
         showCallout(`IAI ${Math.floor(player.iai)}%`, '#7dd3fc');
         return;
       }
       Sound.unlock(); Sound.unsheathe();
       playerRig.trail.clear();
+      player.chiburiTimer = 0;
+      player.riposteWindow = 0;
       player.slashHitPending = false;
       player.slashBuffered = false;
       player.dashTimer = 0;
-      player.iai = 0; player.anim = 'iaijutsu'; player.animTime = 0; player.slashTimer = 0.85;
-      player.invuln = 0.6;
+      player.iai = 0; player.anim = 'iaijutsu'; player.animTime = 0; player.slashTimer = 0.86;
+      player.invuln = 0.62;
       player.iaiPending = true;
       iaiHitSet.clear();
       showCallout('BATTOJUTSU!', '#7dd3fc');
@@ -2252,10 +2767,11 @@
       keys.add(e.code);
       if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
       if (e.code === 'KeyQ' || e.code === 'Tab') toggleLockOn();
+      if (e.code === 'KeyM') { Sound.unlock(); Sound.toggleBgm(); }
       if (state.mode !== 'playing' || state.portraitBlocked) return;
       if (e.code === 'KeyJ') triggerSlash();
-      if (e.code === 'KeyK') { player.parrying = true; player.parryWindow = 0.3; }
-      if (e.code === 'Space' || e.code === 'ShiftLeft') triggerDash();
+      if (e.code === 'KeyK' && player.guardBreakTimer <= 0) { player.parrying = true; player.parryWindow = 0.3; }
+      if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerDash();
       if (e.code === 'KeyL' || e.code === 'KeyE') triggerIaijutsu();
       if (e.code === 'KeyF') triggerExecute();
     });
@@ -2267,8 +2783,13 @@
       if (state.mode === 'lab') { dragging = true; lastDragX = e.clientX; lastDragY = e.clientY; return; }
       if (state.mode !== 'playing' || state.portraitBlocked) return;
       if (e.button === 0) triggerSlash();
-      if (e.button === 2) { player.parrying = true; player.parryWindow = 0.3; }
+      if (e.button === 2 && player.guardBreakTimer <= 0) { player.parrying = true; player.parryWindow = 0.3; }
     });
+    canvas.addEventListener('wheel', (e) => {
+      if (state.mode !== 'lab') return;
+      e.preventDefault();
+      state.orbitDist = clamp(state.orbitDist + e.deltaY * 0.004, 2.8, 8.2);
+    }, { passive: false });
     window.addEventListener('mousemove', (e) => {
       if (!dragging) return;
       state.orbitYaw -= (e.clientX - lastDragX) * 0.008;
@@ -2349,7 +2870,7 @@
       el.addEventListener('mouseup', up);
     }
     bindBtn('btn-slash', triggerSlash);
-    bindBtn('btn-parry', () => { Sound.unlock(); player.parrying = true; player.parryWindow = 0.3; }, () => { player.parrying = false; });
+    bindBtn('btn-parry', () => { Sound.unlock(); if (player.guardBreakTimer <= 0) { player.parrying = true; player.parryWindow = 0.3; } }, () => { player.parrying = false; });
     bindBtn('btn-dash', triggerDash);
     bindBtn('btn-iai', triggerIaijutsu);
     bindBtn('btn-exec', triggerExecute);
@@ -2358,6 +2879,24 @@
       state.lockOn = !state.lockOn;
       document.getElementById('btn-lock').classList.toggle('active', state.lockOn);
       document.getElementById('btn-lock').textContent = state.lockOn ? 'LOCKED' : 'LOCK';
+    }
+
+    function getLabRig() {
+      if (state.labRole === 'player') {
+        if (labExtraRig) labExtraRig.root.visible = false;
+        playerRig.root.visible = true;
+        return playerRig;
+      }
+      if (!labExtraRig || labExtraRig.role !== state.labRole) {
+        if (labExtraRig) labExtraRig.dispose();
+        labExtraRig = new SamuraiRig(state.labRole);
+      }
+      playerRig.root.visible = false;
+      playerRig.trail.clear();
+      labExtraRig.root.visible = true;
+      labExtraRig.root.position.set(0, 0, 0);
+      labExtraRig.root.rotation.y = 0;
+      return labExtraRig;
     }
 
     function openPlay() {
@@ -2374,6 +2913,7 @@
     }
     function openLab() {
       Sound.unlock();
+      Sound.setMusicMode('calm');
       state.mode = 'lab';
       clearEnemies();
       resetVfxPools();
@@ -2390,6 +2930,7 @@
       state.labBloodDone = false;
       labGridMesh.visible = true;
       playerRig.root.position.set(0, 0, 0); playerRig.root.rotation.y = 0;
+      getLabRig();
       document.getElementById('screen-title').classList.add('hidden-el');
       document.getElementById('screen-defeat').classList.add('hidden-el');
       document.getElementById('screen-pause').classList.add('hidden-el');
@@ -2400,16 +2941,22 @@
     function togglePause() {
       if (state.mode === 'playing') {
         state.mode = 'paused';
+        Sound.setMusicMode('calm');
         player.parrying = false;
         releaseAllHolds();
         document.getElementById('screen-pause').classList.remove('hidden-el');
       } else if (state.mode === 'paused') {
         state.mode = 'playing';
+        const hasBoss = enemies.some(e => !e.dead && e.role === 'boss');
+        const hasAlive = enemies.some(e => !e.dead);
+        Sound.setMusicMode(hasBoss ? 'boss' : hasAlive ? 'combat' : 'calm');
         document.getElementById('screen-pause').classList.add('hidden-el');
       }
     }
     function triggerDefeat() {
       state.mode = 'defeat';
+      Sound.setMusicMode('defeat');
+      Sound.taiko();
       player.parrying = false;
       player.iaiPending = false;
       player.slashHitPending = false;
@@ -2544,12 +3091,39 @@
     document.getElementById('btn-pause').addEventListener('click', togglePause);
     document.getElementById('btn-lock').addEventListener('click', toggleLockOn);
     document.getElementById('btn-gfx').addEventListener('click', () => { highQuality = !highQuality; applyQuality(); });
+    document.getElementById('btn-bgm').addEventListener('click', () => { Sound.unlock(); Sound.toggleBgm(); });
     document.getElementById('btn-mute').addEventListener('click', () => { Sound.unlock(); Sound.setMuted(!Sound.muted); });
     document.getElementById('btn-title-lab').addEventListener('click', openLab);
     document.getElementById('btn-lab-toggle').addEventListener('click', () => { state.mode === 'lab' ? openPlay() : openLab(); });
     document.getElementById('lab-close').addEventListener('click', openPlay);
-    document.getElementById('lab-slowmo').addEventListener('click', (e) => { state.labSlowMo = !state.labSlowMo; e.target.textContent = state.labSlowMo ? '0.35x' : '1.0x'; e.target.classList.toggle('active', state.labSlowMo); });
+    document.getElementById('lab-slowmo').addEventListener('click', (e) => {
+      state.labSlowRate = state.labSlowRate === 1.0 ? 0.5 : state.labSlowRate === 0.5 ? 0.25 : 1.0;
+      e.target.textContent = `${state.labSlowRate.toFixed(state.labSlowRate === 0.25 ? 2 : 1)}x`;
+      e.target.classList.toggle('active', state.labSlowRate < 1.0);
+    });
     document.getElementById('lab-playpause').addEventListener('click', (e) => { state.labPaused = !state.labPaused; e.target.textContent = state.labPaused ? 'PAUSED' : 'PLAYING'; e.target.classList.toggle('active', !state.labPaused); });
+
+    document.querySelectorAll('#lab-roles .lab-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#lab-roles .lab-chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.labRole = btn.dataset.role;
+        state.labTime = 0;
+        state.lastLabSubPose = '';
+        state.labBloodDone = false;
+        getLabRig().trail.clear();
+      });
+    });
+
+    document.querySelectorAll('#lab-cams .lab-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const c = btn.dataset.cam;
+        if (c === 'front') { state.orbitYaw = 0.08; state.orbitPitch = 0.16; }
+        else if (c === 'side') { state.orbitYaw = Math.PI * 0.5; state.orbitPitch = 0.14; }
+        else if (c === 'back') { state.orbitYaw = Math.PI - 0.12; state.orbitPitch = 0.22; }
+        state.orbitDist = 4.6;
+      });
+    });
 
     document.querySelectorAll('#lab-buttons .lab-chip').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2559,11 +3133,13 @@
         state.labTime = 0;
         state.lastLabSubPose = '';
         state.labBloodDone = false;
-        playerRig.trail.clear();
-        if (state.labAnim === 'iaijutsu') Sound.unsheathe();
-        if (state.labAnim === 'parry') Sound.deflect(true);
+        const rig = getLabRig();
+        rig.trail.clear();
+        if (state.labAnim === 'iaijutsu' || state.labAnim === 'battle_ready') Sound.unsheathe();
+        if (state.labAnim === 'parry' || state.labAnim === 'deflect') Sound.deflect(true);
+        if (state.labAnim === 'guard_break') Sound.deflect(false);
         if (state.labAnim === 'hurt') {
-          playerRig.flashArmor(0xef4444, 0.16);
+          rig.flashArmor(0xef4444, 0.16);
           spawnBloodBurst(0, 1.32, 0.15, 0, -1, 18, 0.95, true);
         }
       });
@@ -2609,85 +3185,110 @@
         const a = windTime * 0.14;
         camera.position.set(1.2 + Math.sin(a) * 8.2, 3.3, Math.cos(a) * 8.2);
         camera.lookAt(1.8, 1.35, -1.0);
+        playerRig.root.visible = true;
         playerRig.root.position.set(2.2, 0, 1.8); playerRig.root.rotation.y = Math.PI * 0.85;
         applyPose(playerRig, 'idle', windTime, dt, 0, windTime);
         titleBossRig.root.visible = true;
         applyPose(titleBossRig, 'idle', windTime, dt, 0, windTime + 2);
       } else if (state.mode === 'lab') {
-        const ldt = state.labPaused ? 0 : dt * (state.labSlowMo ? 0.35 : 1.0);
+        const labRig = getLabRig();
+        const ldt = state.labPaused ? 0 : dt * state.labSlowRate;
         state.labTime += ldt;
         let poseName = state.labAnim;
         let pt = state.labTime;
 
-        // Scroll ground reference grid at matching velocity to prove zero foot-sliding
+        // Scroll ground reference grid at matching velocity to verify zero foot-sliding
         if (poseName === 'walk_fwd') {
-          playerRig.gaitPhase += ldt * 6.0;
+          labRig.gaitPhase += ldt * 6.0;
           labGridTex.offset.y += ldt * 0.95;
         } else if (poseName === 'walk_back') {
-          playerRig.gaitPhase -= ldt * 5.0;
+          labRig.gaitPhase -= ldt * 5.0;
           labGridTex.offset.y -= ldt * 0.65;
         } else if (poseName === 'run') {
-          playerRig.gaitPhase += ldt * 11.2;
+          labRig.gaitPhase += ldt * 11.2;
           labGridTex.offset.y += ldt * 2.15;
         } else if (poseName === 'strafe_l') {
-          playerRig.gaitPhase += ldt * 7.2;
+          labRig.gaitPhase += ldt * 7.2;
           labGridTex.offset.x -= ldt * 0.9;
         } else if (poseName === 'strafe_r') {
-          playerRig.gaitPhase += ldt * 7.2;
+          labRig.gaitPhase += ldt * 7.2;
           labGridTex.offset.x += ldt * 0.9;
+        } else if (poseName === 'backstep') {
+          pt = state.labTime % 0.8;
+          if (pt < 0.34) labGridTex.offset.y -= ldt * 1.35;
         } else if (poseName === 'combo') {
-          const cycle = state.labTime % 1.72;
-          if (cycle < 0.34) { poseName = 'slash1'; pt = cycle; }
-          else if (cycle < 0.68) { poseName = 'slash2'; pt = cycle - 0.34; }
-          else if (cycle < 1.10) { poseName = 'slash3'; pt = cycle - 0.68; }
-          else { poseName = 'slash4'; pt = cycle - 1.10; }
+          const cycle = state.labTime % 1.80;
+          if (cycle < 0.35) { poseName = 'slash1'; pt = cycle; }
+          else if (cycle < 0.70) { poseName = 'slash2'; pt = cycle - 0.35; }
+          else if (cycle < 1.15) { poseName = 'slash3'; pt = cycle - 0.70; }
+          else { poseName = 'slash4'; pt = cycle - 1.15; }
+        } else if (poseName === 'riposte') {
+          pt = state.labTime % 0.9;
+          if (pt > 0.14 && !state.labBloodDone) { state.labBloodDone = true; spawnSparks(0, 1.35, 1.0, 0x7dd3fc, 16); spawnShockwave(0, 1.0, 0x7dd3fc); }
+          if (pt < 0.08) state.labBloodDone = false;
+        } else if (poseName === 'deflect') {
+          pt = state.labTime % 0.8;
+          if (pt > 0.06 && !state.labBloodDone) { state.labBloodDone = true; spawnSparks(0, 1.38, 0.55, 0xfde047, 18); }
+          if (pt < 0.04) state.labBloodDone = false;
+        } else if (poseName === 'guard_break') {
+          pt = state.labTime % 1.15;
+          if (pt > 0.06 && !state.labBloodDone) { state.labBloodDone = true; spawnSparks(0, 1.32, 0.35, 0xfbbf24, 14); labRig.flashArmor(0xfbbf24, 0.16); }
+          if (pt < 0.04) state.labBloodDone = false;
+        } else if (poseName === 'chiburi') {
+          pt = state.labTime % 1.6;
+          if (pt > 0.36 && !state.labBloodDone) { state.labBloodDone = true; spawnBloodBurst(0.65, 1.2, 0.15, 1, -0.2, 12, 0.72, false); }
+          if (pt < 0.08) state.labBloodDone = false;
+        } else if (poseName === 'battle_ready') {
+          pt = state.labTime % 1.5;
         } else if (poseName === 'boss_slam') {
-          pt = state.labTime % 1.2;
-          if (pt > 0.66 && !state.labBloodDone) { state.labBloodDone = true; spawnShockwave(0, 0.9, 0xf97316); spawnSparks(0, 0.4, 0.9, 0xfbbf24, 16); }
+          pt = state.labTime % 1.35;
+          if (pt > 0.68 && !state.labBloodDone) { state.labBloodDone = true; spawnShockwave(0, 0.9, 0xf97316); spawnSparks(0, 0.4, 0.9, 0xfbbf24, 16); }
           if (pt < 0.1) state.labBloodDone = false;
         } else if (poseName === 'execute') {
-          pt = state.labTime % 1.05;
+          pt = state.labTime % 1.12;
           if (pt > 0.28 && !state.labBloodDone) { state.labBloodDone = true; spawnBloodBurst(0, 1.35, 1.15, 0, 1, 26, 1.1, true); spawnShockwave(0, 1.15, 0xef4444); }
           if (pt < 0.1) state.labBloodDone = false;
         } else if (poseName === 'enemy_slash') {
-          const cycle = state.labTime % 1.1;
+          const cycle = state.labTime % 1.15;
           if (cycle < 0.48) { poseName = 'windup_quick'; pt = cycle; }
           else { poseName = 'enemy_slash'; pt = cycle - 0.48; }
         } else if (poseName === 'enemy_thrust') {
-          const cycle = state.labTime % 1.2;
+          const cycle = state.labTime % 1.25;
           if (cycle < 0.58) { poseName = 'windup_thrust'; pt = cycle; }
           else { poseName = 'enemy_thrust'; pt = cycle - 0.58; }
         } else if (poseName === 'enemy_sweep') {
-          const cycle = state.labTime % 1.35;
+          const cycle = state.labTime % 1.40;
           if (cycle < 0.68) { poseName = 'windup_sweep'; pt = cycle; }
           else { poseName = 'enemy_sweep'; pt = cycle - 0.68; }
         } else if (poseName === 'hurt') {
-          pt = state.labTime % 0.65;
-          if (pt > 0.04 && !state.labBloodDone) { state.labBloodDone = true; playerRig.flashArmor(0xef4444, 0.15); spawnBloodBurst(0, 1.3, 0.2, 0, -1, 14, 0.85, false); }
+          pt = state.labTime % 0.7;
+          if (pt > 0.04 && !state.labBloodDone) { state.labBloodDone = true; labRig.flashArmor(0xef4444, 0.15); spawnBloodBurst(0, 1.3, 0.2, 0, -1, 14, 0.85, false); }
           if (pt < 0.04) state.labBloodDone = false;
         } else if (poseName === 'iaijutsu') {
-          pt = state.labTime % 1.15;
+          pt = state.labTime % 1.2;
         } else if (poseName === 'death') {
-          pt = state.labTime % 1.6;
-          if (pt > 0.65 && !state.labBloodDone) { state.labBloodDone = true; spawnBloodPool(0, 0.25, 1.0); }
+          pt = state.labTime % 1.75;
+          if (pt > 0.68 && !state.labBloodDone) { state.labBloodDone = true; spawnBloodPool(0, 0.25, 1.0); }
           if (pt < 0.1) state.labBloodDone = false;
         }
 
         if (poseName !== state.lastLabSubPose) {
-          playerRig.trail.clear();
+          labRig.trail.clear();
           state.lastLabSubPose = poseName;
         }
 
         const simSpeed = poseName === 'run' ? 7.8 : (poseName === 'walk_fwd' || poseName === 'walk_back') ? 3.5 : 0;
-        applyPose(playerRig, poseName, pt, ldt, simSpeed, windTime);
+        applyPose(labRig, poseName, pt, ldt, simSpeed, windTime);
         updateVfxPools(ldt);
 
-        camera.position.set(
-          Math.sin(state.orbitYaw) * Math.cos(state.orbitPitch) * state.orbitDist,
-          1.3 + Math.sin(state.orbitPitch) * state.orbitDist,
-          Math.cos(state.orbitYaw) * Math.cos(state.orbitPitch) * state.orbitDist
-        );
-        camera.lookAt(0.7, 1.0, 0);
+        const targetX = Math.sin(state.orbitYaw) * Math.cos(state.orbitPitch) * state.orbitDist;
+        const targetY = 1.25 + Math.sin(state.orbitPitch) * state.orbitDist;
+        const targetZ = Math.cos(state.orbitYaw) * Math.cos(state.orbitPitch) * state.orbitDist;
+        const camDamp = 1 - Math.exp(-12 * rawDt);
+        camera.position.x += (targetX - camera.position.x) * camDamp;
+        camera.position.y += (targetY - camera.position.y) * camDamp;
+        camera.position.z += (targetZ - camera.position.z) * camDamp;
+        camera.lookAt(0.62, 1.02, 0);
       } else if (state.mode === 'playing') {
         if (state.slowMoTimer > 0) {
           state.slowMoTimer -= rawDt;
@@ -2709,11 +3310,18 @@
           }
         }
 
-        if (player.dashTimer > 0) {
+        if (player.guardBreakTimer > 0) {
+          player.guardBreakTimer -= dt;
+          player.speed = 0;
+          player.parrying = false;
+        } else if (player.dashTimer > 0) {
           player.dashTimer -= dt;
-          player.x += player.dashDx * 17 * dt; player.z += player.dashDz * 17 * dt;
-          player.speed = 17;
-        } else if (mv.mag > 0.08 && player.slashTimer <= 0.1 && !player.iaiPending) {
+          const dspd = player.isBackstepping ? 10.5 : 17;
+          player.x += player.dashDx * dspd * dt; player.z += player.dashDz * dspd * dt;
+          player.speed = dspd;
+        } else if (mv.mag > 0.08 && player.slashTimer <= 0.1 && !player.iaiPending && player.deflectTimer <= 0) {
+          player.chiburiTimer = 0;
+          player.introTimer = 0;
           const isSprint = mv.mag > 0.68 && !player.parrying && !lockTarget;
           const spd = player.parrying ? 3.2 : lockTarget ? 4.6 : isSprint ? 7.8 : 4.2;
           player.x += mv.x * spd * dt;
@@ -2722,16 +3330,16 @@
 
           if (lockTarget) {
             const toTarget = Math.atan2(lockTarget.x - player.x, lockTarget.z - player.z);
-            player.yaw += shortestAngleDiff(player.yaw, toTarget) * Math.min(1, dt * 14);
+            player.yaw += shortestAngleDiff(player.yaw, toTarget) * (1 - Math.exp(-14 * dt));
           } else {
             const targetYaw = Math.atan2(mv.x, mv.z);
-            player.yaw += shortestAngleDiff(player.yaw, targetYaw) * Math.min(1, dt * 14);
+            player.yaw += shortestAngleDiff(player.yaw, targetYaw) * (1 - Math.exp(-14 * dt));
           }
         } else {
           player.speed = 0;
           if (lockTarget && player.slashTimer <= 0 && !player.iaiPending) {
             const toTarget = Math.atan2(lockTarget.x - player.x, lockTarget.z - player.z);
-            player.yaw += shortestAngleDiff(player.yaw, toTarget) * Math.min(1, dt * 10);
+            player.yaw += shortestAngleDiff(player.yaw, toTarget) * (1 - Math.exp(-10 * dt));
           }
         }
 
@@ -2740,7 +3348,11 @@
 
         if (player.slashTimer > 0) player.slashTimer -= dt;
         if (player.slashCooldown > 0) player.slashCooldown -= dt;
-        if (player.slashCooldown <= 0 && player.slashBuffered && !player.iaiPending && player.dashTimer <= 0) {
+        if (player.riposteWindow > 0) player.riposteWindow -= dt;
+        if (player.deflectTimer > 0) player.deflectTimer -= dt;
+        if (player.chiburiTimer > 0) player.chiburiTimer -= dt;
+        if (player.introTimer > 0) player.introTimer -= dt;
+        if (player.slashCooldown <= 0 && player.slashBuffered && !player.iaiPending && player.dashTimer <= 0 && player.guardBreakTimer <= 0) {
           triggerSlash();
         }
         if (player.slashHitPending) {
@@ -2757,9 +3369,18 @@
         if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.combo = 0; }
         if (!player.parrying) player.posture = Math.min(player.maxPosture, player.posture + 18 * dt);
 
-        if (player.dashTimer <= 0 && player.slashTimer <= 0) {
+        if (player.guardBreakTimer > 0) {
+          player.anim = 'guard_break';
+        } else if (player.deflectTimer > 0) {
+          player.anim = 'deflect';
+        } else if (player.dashTimer <= 0 && player.slashTimer <= 0) {
           if (player.parrying) {
+            player.introTimer = 0;
             player.anim = 'parry';
+          } else if (player.introTimer > 0) {
+            player.anim = 'battle_ready';
+          } else if (player.chiburiTimer > 0) {
+            player.anim = 'chiburi';
           } else if (player.speed > 0.2) {
             if (lockTarget) {
               const charFwdX = Math.sin(player.yaw), charFwdZ = Math.cos(player.yaw);
@@ -2788,8 +3409,8 @@
         }
 
         player.animTime += dt;
-        // Launch Iaijutsu energy crescent in exact sync with blade unsheathe (p = 0.48 -> 0.408s)
-        if (player.iaiPending && player.anim === 'iaijutsu' && player.animTime >= 0.408) {
+        // Launch Iaijutsu energy crescent in exact sync with blade unsheathe (p = 0.46 -> 0.396s)
+        if (player.iaiPending && player.anim === 'iaijutsu' && player.animTime >= 0.396) {
           player.iaiPending = false;
           Sound.slash(4);
           iaiActive = true; iaiLife = 0.56;
@@ -2806,8 +3427,9 @@
         playerRig.root.rotation.y = player.yaw;
         applyPose(playerRig, player.anim, player.animTime, dt, player.speed, windTime);
 
-        // Enemies AI + Death Collapse Lifecycle
+        // Enemies AI + Intro + Death Collapse Lifecycle
         let aliveCount = 0;
+        let bossAlive = false;
         for (let i = enemies.length - 1; i >= 0; i--) {
           const e = enemies[i];
           if (e.dead) {
@@ -2826,6 +3448,7 @@
           }
 
           aliveCount++;
+          if (e.role === 'boss') bossAlive = true;
           const dx = player.x - e.x, dz = player.z - e.z, dist = Math.hypot(dx, dz) || 0.001;
           e.moveSpeed = 0;
 
@@ -2842,7 +3465,14 @@
             e.rig.staggerRing.visible = false;
             e.stateTimer -= dt;
 
-            if (e.state === 'approach') {
+            if (e.state === 'intro') {
+              e.yaw = Math.atan2(dx, dz);
+              e.anim = 'battle_ready';
+              if (e.stateTimer <= 0) {
+                e.state = 'approach';
+                e.stateTimer = 0.4 + Math.random() * 0.45;
+              }
+            } else if (e.state === 'approach') {
               e.yaw = Math.atan2(dx, dz);
               const want = e.role === 'boss' ? 3.2 : 2.35;
               const triggerDist = e.role === 'boss' ? 6.2 : e.role === 'oni' ? 4.4 : 3.8;
@@ -2863,7 +3493,7 @@
               }
               e.rig.bladeMat.emissive.setHex(0x000000);
             } else if (e.state === 'windup') {
-              e.yaw += shortestAngleDiff(e.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 8);
+              e.yaw += shortestAngleDiff(e.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-8 * dt));
               e.rig.bladeMat.emissive.setHex(e.unblockable ? 0xef4444 : 0xfbbf24);
               e.rig.bladeMat.emissiveIntensity = 1.85;
               if (e.stateTimer <= 0) {
@@ -2879,7 +3509,6 @@
                 Sound.slash(e.role === 'boss' ? 4 : 2);
               }
             } else if (e.state === 'strike') {
-              // Step/lunge forward cleanly during strikes
               if (e.attackType === 'boss_slam' && e.animTime < 0.66) {
                 const lspd = Math.min(7.5, Math.max(2.0, (dist - 1.6) * 2.2));
                 e.x += Math.sin(e.yaw) * lspd * dt; e.z += Math.cos(e.yaw) * lspd * dt;
@@ -2901,18 +3530,32 @@
                 if (dist < hitRange) {
                   if (player.invuln > 0) {
                     // Dodged cleanly!
-                  } else if (!e.unblockable && player.parryWindow > 0) {
+                  } else if (!e.unblockable && player.parryWindow > 0 && player.guardBreakTimer <= 0) {
                     Sound.deflect(true); Sound.heartbeat();
                     state.deflects++; state.hitstop = 0.08; state.shake = 0.34;
                     player.iai = Math.min(100, player.iai + 24);
+                    player.deflectTimer = 0.28; player.animTime = 0; player.riposteWindow = 0.95;
                     e.posture = e.maxPosture; e.staggerTimer = 3.2; e.comboLeft = 0; e.state = 'recover';
                     e.rig.bladeMat.emissive.setHex(0x000000);
-                    showCallout('DEFLECT!', '#7dd3fc');
+                    showCallout('DEFLECT • RIPOSTE!', '#7dd3fc');
                     spawnSparks(player.x, 1.35, player.z, 0xfde047, 22);
                     spawnShockwave(player.x, player.z, 0x7dd3fc);
-                  } else if (!e.unblockable && player.parrying && player.posture >= 15) {
-                    Sound.deflect(false); player.posture -= 22;
-                    spawnSparks(player.x, 1.3, player.z, 0x93c5fd, 10);
+                  } else if (!e.unblockable && player.parrying && player.guardBreakTimer <= 0) {
+                    if (player.posture >= 22) {
+                      Sound.deflect(false); player.posture -= 22;
+                      spawnSparks(player.x, 1.3, player.z, 0x93c5fd, 10);
+                    } else {
+                      // Posture shattered -> guard_break animation!
+                      Sound.deflect(false); Sound.hit(true);
+                      player.posture = 0;
+                      player.parrying = false;
+                      player.guardBreakTimer = 0.68;
+                      player.anim = 'guard_break'; player.animTime = 0;
+                      playerRig.flashArmor(0xfbbf24, 0.22);
+                      spawnSparks(player.x, 1.35, player.z, 0xfbbf24, 18);
+                      showCallout('POSTURE BROKEN!', '#fbbf24');
+                      state.shake = Math.max(state.shake, 0.32);
+                    }
                   } else {
                     const dmg = e.attackType === 'boss_slam' ? 28 : e.attackType === 'sweep' ? 24 : e.role === 'boss' ? 20 : e.role === 'oni' ? (e.unblockable ? 22 : 15) : 10;
                     player.hp -= dmg;
@@ -2987,24 +3630,29 @@
           }
         }
 
-        // Clean Wave Transition using alive enemy count
+        // Clean Wave Transition + Chiburi blood-flick + adaptive BGM shift
         if (aliveCount === 0) {
           if (!state.waveClearedShown) {
             state.waveClearedShown = true;
+            Sound.setMusicMode('calm');
             const heal = 20;
             player.hp = Math.min(player.maxHp, player.hp + heal);
+            player.chiburiTimer = 1.25; player.animTime = 0;
+            spawnBloodBurst(player.x + Math.cos(player.yaw) * 0.5, 1.2, player.z - Math.sin(player.yaw) * 0.5, Math.cos(player.yaw), -Math.sin(player.yaw), 10, 0.72, false);
             showCallout(`WAVE ${state.wave} CLEAR  +${heal} HP`, '#6ee7b7');
             Sound.deflect(true);
             updateHUD();
           }
           state.waveCooldown += rawDt;
-          if (state.waveCooldown > 1.8) {
+          if (state.waveCooldown > 2.0) {
             state.waveCooldown = 0;
             state.waveClearedShown = false;
             state.wave++;
             spawnWave(state.wave);
             updateHUD();
           }
+        } else {
+          Sound.setMusicMode(bossAlive ? 'boss' : 'combat');
         }
 
         // Progressive Iaijutsu crescent wave hit check
@@ -3033,10 +3681,11 @@
         const lowHpPulse = (player.hp > 0 && player.hp <= 30) ? (0.22 + 0.14 * Math.sin(windTime * 7.5)) : 0;
         vignetteEl.style.opacity = String(Math.min(1, Math.max(vignetteFlash, lowHpPulse)));
 
-        // Smooth landscape trailing camera
-        camera.position.x += (player.x * 0.78 - camera.position.x) * 0.08;
-        camera.position.y += (5.2 - camera.position.y) * 0.08;
-        camera.position.z += ((player.z * 0.78 + 9.2) - camera.position.z) * 0.08;
+        // Exponentially damped landscape camera for crisp view of player & enemies
+        const camK = 1 - Math.exp(-5.8 * rawDt);
+        camera.position.x += (player.x * 0.78 - camera.position.x) * camK;
+        camera.position.y += (5.45 - camera.position.y) * camK;
+        camera.position.z += ((player.z * 0.78 + 9.65) - camera.position.z) * camK;
         if (state.shake > 0) {
           camera.position.x += (Math.random() - 0.5) * state.shake;
           camera.position.y += (Math.random() - 0.5) * state.shake;
